@@ -1,7 +1,7 @@
 ---
-title: "Backtest: Historical Strategy Simulation Facade"
+title: "Backtest: Run and Analyze Strategy History Replays"
 sidebarTitle: "Backtest"
-description: "The Backtest facade runs historical simulations using registered schemas. Supports async iterator pull-mode and event-driven background-mode with built-in reporting."
+description: "Run historical strategy simulations with registered schemas. Supports async iterator pull-mode and event-driven background-mode with built-in reporting."
 ---
 
 The `Backtest` singleton orchestrates historical strategy simulations. It wires together the registered exchange, frame, strategy, risk, and action schemas into a single execution pipeline that replays market data chronologically, evaluates signals at each tick, and streams results. The facade offers two consumption models—pull-based `run()` for research and scripting, and event-driven `background()` for production pipelines—both backed by the same engine and guarantees.
@@ -146,10 +146,10 @@ Backtest.clear(
 
 Clears all accumulated signal data for the specified context. Call between runs when you want `getData()` and `getReport()` to reflect only the most recent execution.
 
-## cancel()
+## stop()
 
 ```typescript
-Backtest.cancel(
+Backtest.stop(
   symbol: string,
   context: { strategyName: string; exchangeName: string; frameName: string }
 ): Promise<void>

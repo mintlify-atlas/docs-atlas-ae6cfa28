@@ -1,7 +1,7 @@
 ---
-title: "addFrameSchema: Define a Backtest Time Frame"
+title: "addFrameSchema: Define a Backtest Time Frame Window"
 sidebarTitle: "addFrameSchema"
-description: "Register a named time frame that sets the backtest period and tick interval. Backtest Kit iterates from startDate to endDate generating one tick per interval."
+description: "Register a named time frame that sets the backtest period and tick interval. Backtest Kit iterates from startDate to endDate, one tick per step."
 ---
 
 `addFrameSchema` defines the time window and tick granularity for a backtest run. Every call to `Backtest.run` or `Walker.run` requires a registered frame. The frame schema tells Backtest Kit how to generate the sequence of timestamps it iterates over—one tick per interval step from `startDate` through `endDate`. Live mode does not use frames; the engine produces ticks by reading the system clock.

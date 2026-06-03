@@ -1,10 +1,17 @@
 ---
-title: "PNL Calculation: DCA, Partials, and VWAP Pricing"
+title: "PNL Calculation: DCA, Partials, Fees, and VWAP Pricing"
 sidebarTitle: "PNL Calculation"
-description: "Understand how Backtest Kit calculates profit and loss across DCA entries, partial closes, and trailing positions using harmonic mean price and VWAP execution."
+description: "How Backtest Kit calculates PNL across DCA entries, partial closes, and trailing positions using cost-weighted harmonic mean price and VWAP execution."
 ---
 
-All entry and exit prices in Backtest Kit are derived from the VWAP (Volume Weighted Average Price) of the last five 1-minute candles. This prevents PNL distortion from individual tick spikes and closely mirrors what a real market order would fill at in liquid markets. When multiple DCA entries accumulate, the **effective entry price** is the cost-weighted harmonic mean of all entries — the only mathematically correct average for fixed-dollar position sizing. Slippage (0.1%) and fees (0.1%) are applied at both open and close, giving you realistic net PNL in every report.
+All entry and exit prices in Backtest Kit are derived from the VWAP (Volume Weighted Average Price) of the last five 1-minute candles. The formula is:
+
+```
+typicalPrice = (high + low + close) / 3
+vwap         = Σ(typicalPrice × volume) / Σ(volume)
+```
+
+This prevents PNL distortion from individual tick spikes and closely mirrors what a real market order would fill at in liquid markets. When multiple DCA entries accumulate, the **effective entry price** is the cost-weighted harmonic mean of all entries — the only mathematically correct average for fixed-dollar position sizing. Slippage (0.1%) and fees (0.1%) are applied at both open and close, giving you realistic net PNL in every report.
 
 ## The three position management functions
 

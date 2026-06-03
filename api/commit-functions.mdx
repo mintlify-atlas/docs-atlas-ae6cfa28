@@ -1,7 +1,7 @@
 ---
-title: "Commit Functions: Mutate Open Positions"
+title: "Commit Functions: Dynamically Mutate Open Positions"
 sidebarTitle: "Commit Functions"
-description: "Commit functions modify an open position from inside getSignal or event handlers. All commits are intercepted by the Broker adapter before state changes."
+description: "Commit functions modify open positions from getSignal or event handlers. Every commit routes through the Broker adapter before internal state changes."
 ---
 
 Commit functions are the primary mechanism for dynamically managing an open position during its lifetime. Each function is context-aware: in backtest mode it applies mutations against the virtual timeline, while in live mode it routes through the registered `Broker` adapter before mutating internal state. If the adapter throws — for example because the exchange rejected an order — the state mutation is skipped and the framework retries automatically on the next tick. All commit functions return `false` gracefully when no open position exists, making them safe to call without pre-checking signal state.
@@ -261,6 +261,35 @@ commitSignalNotify(symbol: string, payload?: Partial<SignalNotificationPayload>)
 </ParamField>
 
 Emits a `SignalInfoContract` via `signalNotifySubject`. Useful for annotating strategy decisions, triggering external alerts, or logging mid-position events such as indicator crossings. Throws if called outside an execution context or when no pending signal exists.
+
+## stopStrategy
+
+Stop a live strategy from generating new signals. The currently open position (if any) continues to monitor TP/SL until natural closure — the strategy is not force-closed.
+
+```typescript
+stopStrategy(symbol: string): Promise<void>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol to stop signal generation for.
+</ParamField>
+
+Sets an internal flag that prevents `getSignal` from being called on subsequent ticks. The strategy can be stopped gracefully in a `SIGINT` handler without abandoning open positions.
+
+## shutdown
+
+Emit a framework-wide shutdown signal to all components listening to `shutdownEmitter`. Use in `SIGINT` / `SIGTERM` handlers for a clean process exit.
+
+```typescript
+shutdown(): void
+```
+
+```typescript
+process.on('SIGINT', () => {
+  shutdown();
+  process.exit(0);
+});
+```
 
 ---
 

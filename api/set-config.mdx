@@ -1,7 +1,7 @@
 ---
 title: "setConfig: Global Backtest Kit Configuration Options"
 sidebarTitle: "setConfig"
-description: "Customize Backtest Kit behavior with setConfig(). Set slippage, fees, VWAP candle count, pending timeout, order book depth, and more global execution parameters."
+description: "Customize Backtest Kit with setConfig(). Configure slippage, fees, VWAP candle count, scheduled signal timeout, order book depth, and execution parameters."
 ---
 
 `setConfig` lets you override any subset of Backtest Kit's global execution parameters before starting backtests or live sessions. All parameters have validated defaults; calling `setConfig` with a partial object merges your overrides into the current configuration without resetting unspecified fields.

@@ -1,7 +1,7 @@
 ---
-title: "Signal Lifecycle: From Idle to Closed"
+title: "Signal Lifecycle: States, Transitions, and Type Unions"
 sidebarTitle: "Signal Lifecycle"
-description: "Every trading signal in Backtest Kit moves through four states: idle, opened, active, and closed. Learn how state transitions work and what data each state carries."
+description: "Every trading signal in Backtest Kit moves through idle, opened, active, closed, and cancelled states. Learn the discriminated union types for each state."
 ---
 
 Every tick the engine evaluates your strategy and returns one of several states as a discriminated union. The `action` field on the result object is the discriminator — use it to safely narrow the TypeScript type and access state-specific fields. Understanding the lifecycle is key to writing correct event handlers, callbacks, and monitoring logic.

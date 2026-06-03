@@ -1,7 +1,7 @@
 ---
-title: "Core Concepts: How Backtest Kit Works"
+title: "Backtest Kit Core Concepts: Engine and Architecture"
 sidebarTitle: "Concepts"
-description: "Learn how Backtest Kit's time execution engine, schema registration pattern, signal lifecycle, VWAP pricing, and async generator streaming work under the hood."
+description: "Learn how the time execution engine, schema registry, signal lifecycle, VWAP pricing, and async generator streaming work inside Backtest Kit."
 ---
 
 Backtest Kit is a **time execution engine**, not a data-processing library. The engine treats time as a first-class stream — your strategy is evaluated step by step as virtual time advances through historical candles (backtest) or the real clock (live). Understanding this distinction makes everything else click into place.
@@ -16,7 +16,9 @@ Both `Backtest.run()` and `Live.run()` return `AsyncIterableIterator` objects. R
 
 ```typescript
 // Backtest generator — completes after all timeframes
-async *run(symbol: string): AsyncIterableIterator<IStrategyTickResultClosed> {
+// Yields: IStrategyTickResultOpened | IStrategyTickResultScheduled |
+//         IStrategyTickResultActive | IStrategyTickResultClosed | IStrategyTickResultCancelled
+async *run(symbol: string): AsyncGenerator<IStrategyBacktestResult> {
   while (i < timeframes.length) {
     // ...process tick
     if (shouldYield) yield result;
@@ -77,14 +79,17 @@ overrideFrameSchema({
 Every trading signal moves through a strict sequence of states represented as a discriminated union:
 
 ```
-idle → opened (or scheduled) → active → closed
+idle → opened (or scheduled → waiting) → active → closed
+                     └──▶ cancelled
 ```
 
 - **`idle`** — no signal is active; `getSignal` is called if the interval has elapsed
-- **`scheduled`** — signal with a `priceOpen` target is waiting for price activation
-- **`opened`** — signal just opened at current price (market entry) or at `priceOpen` (limit entry)
+- **`scheduled`** — signal with a `priceOpen` target was just created; emitted once on creation
+- **`waiting`** — scheduled signal is still waiting for price to reach `priceOpen`; emitted on subsequent monitoring ticks
+- **`opened`** — signal just opened at current price (market entry) or at `priceOpen` (limit activation)
 - **`active`** — signal is monitoring for TP/SL conditions every minute
 - **`closed`** — signal exited with `closeReason`: `take_profit`, `stop_loss`, `time_expired`, or `closed` (manual)
+- **`cancelled`** — scheduled signal expired or was cancelled before price reached `priceOpen`
 
 The `action` discriminator field makes type-safe branching straightforward:
 

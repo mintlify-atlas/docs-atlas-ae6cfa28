@@ -1,7 +1,7 @@
 ---
-title: "Performance: Strategy Execution Profiling Facade"
+title: "Performance: Profile and Analyze Execution Timings"
 sidebarTitle: "Performance"
-description: "Track execution timing for backtest_total, backtest_signal, backtest_timeframe, and live_tick metrics. Generate Markdown reports with P95, P99, stdDev, and bottleneck analysis."
+description: "Track execution timing for backtest_total, backtest_signal, backtest_timeframe, and live_tick. Get P95, P99, stdDev, and Markdown bottleneck analysis."
 ---
 
 The `Performance` class exposes aggregated execution timing statistics collected automatically during every `Backtest` and `Live` run. No setup is required: the engine emits `PerformanceContract` events via `performanceEmitter` after each measured operation, and `PerformanceMarkdownService` accumulates them into per-strategy buckets. Call `Performance.getData`, `Performance.getReport`, or `Performance.dump` at any point during or after a run to inspect timing data.

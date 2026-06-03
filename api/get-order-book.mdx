@@ -1,7 +1,7 @@
 ---
-title: "getOrderBook: Fetch Order Book Depth Data"
+title: "getOrderBook: Fetch Live and Historical Order Book Data"
 sidebarTitle: "getOrderBook"
-description: "Fetch order book depth snapshots with time-range alignment. Backtest Kit aligns requests to CC_ORDER_BOOK_TIME_OFFSET_MINUTES boundaries for temporal consistency."
+description: "Fetch order book bid/ask depth snapshots with time-range alignment. Aligned to CC_ORDER_BOOK_TIME_OFFSET_MINUTES for deterministic backtest snapshots."
 ---
 
 `getOrderBook` fetches the current or historical order book for a trading pair from the registered exchange adapter. Like the candle functions, it uses `AsyncLocalStorage` to read the current execution context and aligns the request time to a configured offset boundary so that backtest runs see a deterministically reproducible snapshot window. In live mode the `from`/`to` parameters are passed to the adapter but most exchanges (including Binance `GET /api/v3/depth`) only expose the current order book, so they are typically ignored by the live implementation.

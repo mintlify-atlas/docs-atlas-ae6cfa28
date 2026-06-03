@@ -1,7 +1,7 @@
 ---
-title: "Walker: Walk-Forward Strategy Validation Facade"
+title: "Walker: Multi-Strategy Comparison and Optimization"
 sidebarTitle: "Walker"
-description: "Walker runs walk-forward analysis by splitting your backtest period into in-sample and out-of-sample windows to detect overfitting and validate strategy robustness."
+description: "Compare multiple strategy variants on a shared historical period to find the best configuration. Ranks by Sharpe, winRate, or other metrics."
 ---
 
 The `Walker` singleton runs walk-forward analysis across a list of strategies over a shared historical period. Walk-forward analysis is a validation technique that avoids overfitting: instead of testing all strategies on the same data, you optimize on an in-sample window and evaluate the winner on an unseen out-of-sample window. In Backtest Kit, the Walker iterates a `strategies` list, backtests each one against the same frame and exchange, scores them on a configured metric, and streams progress updates after each strategy completes.
@@ -156,17 +156,6 @@ Walker.dump(
 ```
 
 Writes the Markdown comparison report to disk. Default output path: `./dump/walker/`.
-
-## clear()
-
-```typescript
-Walker.clear(
-  symbol: string,
-  context: { walkerName: string }
-): Promise<void>
-```
-
-Clears all accumulated walker data for the specified context.
 
 ## stop()
 

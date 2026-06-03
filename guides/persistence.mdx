@@ -1,7 +1,7 @@
 ---
-title: "Crash-Safe Persistence and State Recovery"
+title: "Crash-Safe Persistence and Automatic State Recovery"
 sidebarTitle: "Persistence"
-description: "Backtest Kit persists every signal state change atomically to disk. On restart, bots recover their last state automatically with no duplicate trades or missed positions."
+description: "Backtest Kit persists signal state atomically on every change. On restart, live bots recover their last state with no duplicate trades or missed positions."
 ---
 
 Live trading bots fail. Processes crash, servers reboot, deployments happen mid-trade. Backtest Kit handles all of this through a **persist-and-restart** pattern: every state-changing operation writes to disk before returning, so if the process dies at any moment, the next restart reads the last known state from disk and resumes monitoring exactly where it left off — no duplicate signals, no orphaned positions, no missed closes.
@@ -13,7 +13,7 @@ The core of crash recovery is `PersistSignalAdapter` — a singleton utility cla
 File path convention:
 
 ```
-./dump/data/signal/{strategyName}/{exchangeName}/{symbol}.json
+./dump/data/signal/{strategyName}/{symbol}.json
 ```
 
 On every live-mode tick, `ClientStrategy.waitForInit()` runs once (via `singleshot`) to load the persisted signal before the first `getSignal` call. If the file exists, the signal is restored and the strategy immediately starts monitoring TP/SL as if the position had just been opened.
@@ -25,8 +25,8 @@ On every live-mode tick, `ClientStrategy.waitForInit()` runs once (via `singlesh
 public waitForInit = singleshot(async () => {
   if (!this.params.execution.context.backtest) {
     this._pendingSignal = await PersistSignalAdapter.readSignalData(
-      this.params.strategyName,
       this.params.execution.context.symbol,
+      this.params.strategyName,
       this.params.exchangeName,
     );
   }
@@ -50,8 +50,8 @@ public async setPendingSignal(pendingSignal: ISignalRow | null) {
   if (!this.params.execution.context.backtest) {
     await PersistSignalAdapter.writeSignalData(
       this._pendingSignal,
-      this.params.strategyName,
       this.params.execution.context.symbol,
+      this.params.strategyName,
       this.params.exchangeName,
     );
   }
@@ -98,7 +98,7 @@ class RedisPersistInstance implements IPersistSignalInstance {
 PersistSignalAdapter.usePersistSignalAdapter(RedisPersistInstance);
 ```
 
-The `IPersistSignalInstance` interface requires three methods:
+The `IPersistSignalInstance` interface requires three methods. Alternatively, you can extend the `PersistBase` class (which uses `readValue(entityId)` and `writeValue(entityId, entity)` for raw key-value storage) and wrap it inside your `IPersistSignalInstance` implementation — the same pattern used by the built-in `PersistSignalInstance`.
 
 <ParamField body="waitForInit(initial)" type="Promise<void>">
   Initialize the storage backend for this context. Called once before first use via `singleshot`.

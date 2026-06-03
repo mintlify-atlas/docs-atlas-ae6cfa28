@@ -1,7 +1,7 @@
 ---
-title: "setLogger: Configure Backtest Kit Logging Output"
+title: "setLogger: Configure and Route Framework Log Output"
 sidebarTitle: "setLogger"
-description: "Wire Backtest Kit's internal log output to your preferred logger. Pass log, debug, info, and warn functions to capture framework messages in your logging system."
+description: "Wire Backtest Kit's internal log output to your preferred logger. Provide log, debug, info, and warn callbacks to capture all framework messages."
 ---
 
 By default Backtest Kit suppresses all internal log output. Call `setLogger` once at startup — before registering schemas — to route framework messages to `console`, a structured logger like `pino` or `winston`, or any custom sink. The `ILogger` interface is intentionally minimal: four methods that accept a `topic` string followed by variadic arguments.
@@ -113,6 +113,27 @@ setLogger({
 ---
 
 ## Additional Startup Utilities
+
+### getBacktestTimeframe
+
+Retrieve the current backtest timeframe for a given symbol — the array of `Date` objects representing every tick timestamp in the active frame. Throws if called outside of a backtest execution context.
+
+```typescript
+getBacktestTimeframe(symbol: string): Promise<Date[]>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol (e.g., `"BTCUSDT"`).
+</ParamField>
+
+```typescript
+import { getBacktestTimeframe } from 'backtest-kit';
+
+const timeframe = await getBacktestTimeframe('BTCUSDT');
+console.log(`Total ticks: ${timeframe.length}`);
+console.log(`Start: ${timeframe[0].toISOString()}`);
+console.log(`End:   ${timeframe[timeframe.length - 1].toISOString()}`);
+```
 
 ### waitForReady
 

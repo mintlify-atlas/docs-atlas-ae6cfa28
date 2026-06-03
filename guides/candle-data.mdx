@@ -1,7 +1,7 @@
 ---
 title: "Fetching Candle Data with Look-Ahead Bias Protection"
 sidebarTitle: "Candle Data"
-description: "Backtest Kit uses AsyncLocalStorage to automatically align candle requests to the current virtual time, preventing look-ahead bias in both backtest and live modes."
+description: "Backtest Kit uses AsyncLocalStorage to align candle requests to the current virtual time, preventing look-ahead bias in both backtest and live modes."
 ---
 
 Backtest Kit uses Node.js `AsyncLocalStorage` (via `ExecutionContextService`) to implicitly carry the current virtual timestamp — `when` — into every candle request. You never pass a timestamp yourself; the framework reads it from the async execution context and aligns it down to the nearest interval boundary before calculating the window to fetch. The same code path works unchanged in both backtest mode (where `when` comes from the timeframe iterator) and live mode (where `when` is `new Date()`), making look-ahead bias structurally impossible.
@@ -23,16 +23,16 @@ since       = alignedWhen - limit * stepMs
 Range: [since, alignedWhen)   ← half-open, alignedWhen exclusive
 ```
 
-For example, calling `getCandles("BTCUSDT", "15m", 4)` at `when = 00:17:00`:
+For example, calling `getCandles("BTCUSDT", "15m", 4)` at `when = 00:12:00`:
 
 ```
-alignedWhen = 00:15:00   (floor to 15m boundary)
+alignedWhen = 00:00:00   (floor to 15m boundary)
 since       = 23:00:00   (go back 4 × 15m = 60m)
 
 Returned candles: 23:00, 23:15, 23:30, 23:45
 ```
 
-The candle at `00:00:00` is NOT returned — it covers `[00:00, 00:15)` and is still open (pending).
+The candle at `00:00:00` is NOT returned as an additional result — it is `alignedWhen` itself, which is exclusive. The last returned candle has `timestamp = 23:45:00`.
 
 ## `getNextCandles` — forward window (backtest only)
 
@@ -72,10 +72,10 @@ Supports five parameter combinations. All combinations respect the execution con
 Every request first aligns the reference timestamp down to the nearest interval boundary:
 
 ```typescript
-// 15-minute interval, when = 1704067920000 (00:17:00 UTC)
+// 15-minute interval, when = 1704067920000 (00:12:00 UTC)
 stepMs      = 15 * 60000               // 900 000 ms
 alignedWhen = Math.floor(1704067920000 / 900000) * 900000
-            = 1704067200000            // 00:00:00 UTC  ← note: rounds to 00:00, not 00:15
+            = 1704067200000            // 00:00:00 UTC  ← 00:12 is between 00:00 and 00:15 boundaries
 
 since       = 1704067200000 - 4 * 900000
             = 1704063600000            // 23:00:00 previous day
@@ -87,7 +87,7 @@ since       = 1704067200000 - 4 * 900000
 // [3] timestamp = 1704066300000  (23:45)
 ```
 
-`alignedWhen` (`00:00:00`) is exclusive — the candle covering `[00:00, 00:15)` is still open at `when = 00:17:00` and is not returned.
+`alignedWhen` (`00:00:00`) is exclusive — the candle covering `[00:00, 00:15)` is still open at `when = 00:12:00` and is not returned.
 
 <Note>
   The `timestamp` field on every candle is its **openTime**, not closeTime. A candle with `timestamp = 00:00:00` and a 15-minute step covers the period `[00:00, 00:15)` — it closes at `00:15`.
@@ -126,6 +126,7 @@ Order book fetching uses the same `AsyncLocalStorage` context but aligns to a co
 
 ```
 offsetMinutes = CC_ORDER_BOOK_TIME_OFFSET_MINUTES   (default: 10)
+depth         = CC_ORDER_BOOK_MAX_DEPTH_LEVELS       (default: 20)
 offsetMs      = offsetMinutes * 60000
 
 alignedTo = Math.floor(when / offsetMs) * offsetMs
@@ -141,7 +142,7 @@ to        = 00:10:00 UTC
 from      = 00:00:00 UTC
 ```
 
-The exchange adapter receives `(symbol, depth, from, to, backtest)`. In live mode the `from`/`to` range is typically ignored and the adapter fetches the current order book snapshot.
+The exchange adapter receives `(symbol, depth, from, to, backtest)` where `depth` defaults to `CC_ORDER_BOOK_MAX_DEPTH_LEVELS`. In live mode the `from`/`to` range is typically ignored and the adapter fetches the current order book snapshot.
 
 <Info>
   Most exchanges (e.g. Binance `GET /api/v3/depth`) only expose the current order book with no historical query support. For backtesting you must supply your own snapshot storage and implement the `getOrderBook` function in your exchange schema to query it.

@@ -1,7 +1,7 @@
 ---
 title: "getCandles, getNextCandles, getRawCandles: Fetch OHLCV Data"
 sidebarTitle: "getCandles"
-description: "Fetch historical OHLCV candles with automatic timestamp alignment, look-ahead bias protection, and persistent caching. Context-aware in both backtest and live modes."
+description: "Fetch OHLCV candles with automatic timestamp alignment and look-ahead bias protection. Persistent file cache, context-aware in backtest and live modes."
 ---
 
 The candle-fetching functions are the primary data source for strategies. They use `AsyncLocalStorage` to read the current execution context (symbol, timestamp, backtest flag) and align all requests to the correct interval boundary automatically, making it impossible to accidentally introduce look-ahead bias. Results are backed by a persistent file-based cache (`PersistCandleAdapter`) — a cache hit means all expected timestamps were found; a miss triggers a fresh fetch from the registered exchange adapter.
@@ -158,6 +158,78 @@ The cache uses `PersistCandleAdapter` with a file-based backend by default. On e
 3. **Cache miss** — any timestamp is absent → calls the exchange adapter's `getCandles` implementation, validates the result (first candle must match `since`), then writes to cache.
 
 Incomplete candles (where `closeTime > now`) are never written to cache. Switch the adapter with `PersistCandleAdapter.useDummy()` (disable caching) or `PersistCandleAdapter.usePersistCandleAdapter(CustomCtor)` (custom backend).
+
+---
+
+## Cache Management Utilities
+
+### checkCandles
+
+Validate that candles for a given date range are present in the persistent cache. Issues one ranged read — if any expected timestamp is missing, the check fails without loading the full dataset.
+
+```typescript
+checkCandles(params: ICheckCandlesParams): Promise<void>
+```
+
+```typescript
+interface ICheckCandlesParams {
+  symbol: string;
+  exchangeName: string;
+  interval: CandleInterval;
+  from: Date;
+  to: Date;
+}
+```
+
+Throws if any candle in the requested range is absent from the cache.
+
+### warmCandles
+
+Pre-populate the persistent cache for a symbol and interval by downloading all candles from `from` to `to` via the registered exchange adapter.
+
+```typescript
+warmCandles(params: IWarmCandlesParams): Promise<void>
+```
+
+```typescript
+interface IWarmCandlesParams {
+  symbol: string;
+  exchangeName: string;
+  interval: CandleInterval;
+  from: Date;
+  to: Date;
+}
+```
+
+Use before running a backtest to ensure all required data is available locally without any live exchange calls during the backtest.
+
+### cacheCandles
+
+Run a combined check-then-warm flow with one retry. First validates the cache; on a miss, downloads the missing data via `warmCandles` and re-validates. Lifecycle callbacks allow progress reporting.
+
+```typescript
+cacheCandles(params: ICacheCandlesParams): Promise<void>
+```
+
+```typescript
+interface ICacheCandlesParams extends IWarmCandlesParams, ICheckCandlesParams {
+  onCheckStart?: (symbol, interval, from, to) => void; // before validation phase
+  onWarmStart?: (symbol, interval, from, to) => void;  // before warm-up phase
+}
+```
+
+```typescript
+import { cacheCandles } from 'backtest-kit';
+
+await cacheCandles({
+  symbol: 'BTCUSDT',
+  exchangeName: 'binance',
+  interval: '1m',
+  from: new Date('2025-01-01'),
+  to: new Date('2025-02-01'),
+  onWarmStart: (symbol, interval) => console.log(`Warming ${symbol} ${interval}…`),
+});
+```
 
 ---
 

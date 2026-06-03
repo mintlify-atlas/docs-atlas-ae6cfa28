@@ -1,7 +1,7 @@
 ---
 title: "addRiskSchema: Register Position Risk Validation Rules"
 sidebarTitle: "addRiskSchema"
-description: "Define a named set of validation functions that run before any signal is accepted. Throw to reject; return to approve. Used for TP distance, R/R ratios, and position limits."
+description: "Define a named set of validation functions that gate signal acceptance. Throw to reject; return to approve. Enforces TP distance, R/R ratios, and limits."
 ---
 
 `addRiskSchema` registers a named risk profile that gates signal acceptance before any position is opened. When a strategy references a `riskName`, Backtest Kit runs all validation functions in that profile against the incoming signal. Any validation that throws—or returns an `IRiskRejectionResult`—rejects the signal and emits a `riskSubject` event. Returning `void` or `null` from a validation approves the signal.

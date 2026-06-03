@@ -1,7 +1,7 @@
 ---
 title: "@backtest-kit/cli: Zero-Boilerplate Strategy Runner"
 sidebarTitle: "CLI"
-description: "Run backtests, paper trading, and live bots from the command line with zero setup code. @backtest-kit/cli handles storage, notifications, and candle caching automatically."
+description: "CLI runner for backtest-kit strategies. Supports --backtest, --paper, and --live with candle caching, Telegram trade alerts, and a web dashboard via --ui."
 ---
 
 The `@backtest-kit/cli` package is a zero-boilerplate CLI runner for backtest-kit strategies. Point it at your strategy file and run backtests, paper trading, or live bots without writing a single line of infrastructure code. Storage, candle caching, signal logging, Telegram notifications, and the web dashboard are all wired up automatically — your project contains only the strategy logic itself.
@@ -40,13 +40,13 @@ Initialize a new project with a single command:
 <Steps>
   <Step title="Scaffold the project">
     ```bash
-    npx @backtest-kit/cli --init --output my-project
+    npx @backtest-kit/cli --init --output backtest-kit-project
     ```
     The generator creates a ready-to-run project. Library documentation is fetched automatically into `docs/lib/` on init.
   </Step>
   <Step title="Install dependencies">
     ```bash
-    cd my-project
+    cd backtest-kit-project
     npm install
     ```
   </Step>

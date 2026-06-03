@@ -1,7 +1,7 @@
 ---
-title: "Running Backtests with Historical Market Data"
+title: "Backtesting Strategies with Historical Market Data"
 sidebarTitle: "Backtesting"
-description: "Use Backtest.background() or Backtest.run() to replay historical candle data through your strategy and generate PNL reports with Sharpe, Sortino, and drawdown metrics."
+description: "Use Backtest.background() or Backtest.run() to replay historical candle data through your strategy. Generate Sharpe, Sortino, and drawdown reports."
 ---
 
 A backtest replays your strategy against historical candle data by iterating through a generated timestamp array and calling your `getSignal` function at each tick. When a signal opens, the engine fetches the next `minuteEstimatedTime` candles and runs a fast VWAP simulation to find when TP, SL, or time expiry triggers. The closed result — with full PNL, peak profit, and max drawdown — is then yielded and the engine advances past the signal's close timestamp.
@@ -59,9 +59,9 @@ for await (const result of Backtest.run('BTCUSDT', {
 })) {
   if (result.action === 'closed') {
     console.log(result.pnl.pnlPercentage, result.closeReason);
+    // Break early to stop the backtest before exhausting all timeframes
+    if (result.pnl.pnlPercentage < -20) break;
   }
-  // Break early to stop the backtest before exhausting all timeframes
-  if (result.pnl?.pnlPercentage < -20) break;
 }
 ```
 

@@ -1,7 +1,7 @@
 ---
-title: "Risk Management: Validation Rules and Position Limits"
+title: "Risk Management: Custom Validation and Position Limits"
 sidebarTitle: "Risk Management"
-description: "Backtest Kit's risk system lets you define custom validation functions that run before any signal is accepted, enforcing TP distance, R/R ratios, and position limits."
+description: "Define custom validation functions that run before any signal is accepted, enforcing TP distance, R/R ratios, position limits, and trading hours."
 ---
 
 Backtest Kit's risk management system is a pre-signal gate: every time `getSignal` returns a non-null value, the engine runs it through your registered validation functions before opening any position. Validations receive the pending signal, the current VWAP price, and the full list of currently active positions across all strategies. Throwing an error inside a validation function rejects the signal; returning without error (or returning `null`/`void`) allows it through.
@@ -39,7 +39,7 @@ Every validation function receives an `IRiskValidationPayload` which extends `IR
 </ParamField>
 
 <ParamField path="currentSignal" type="IRiskSignalRow" required>
-  The pending signal with all prices resolved. `priceOpen` is always present (defaults to `currentPrice` for market entries).
+  The signal being validated, with all prices resolved. `priceOpen` is always present (defaults to `currentPrice` for market entries). Extends `IPublicSignalRow` so all signal fields — including `originalPriceStopLoss`, `originalPriceTakeProfit`, and `partialExecuted` — are available.
 </ParamField>
 
 <ParamField path="strategyName" type="string" required>
@@ -100,8 +100,8 @@ interface IRiskActivePosition {
 Ensure the take-profit target is far enough from entry to cover fees and still make a profit:
 
 ```typescript
-({ pendingSignal, currentPrice }) => {
-  const { priceOpen = currentPrice, priceTakeProfit, position } = pendingSignal;
+({ currentSignal, currentPrice }) => {
+  const { priceOpen = currentPrice, priceTakeProfit, position } = currentSignal;
   const tpDistance = position === 'long'
     ? ((priceTakeProfit - priceOpen) / priceOpen) * 100
     : ((priceOpen - priceTakeProfit) / priceOpen) * 100;
@@ -116,8 +116,8 @@ Ensure the take-profit target is far enough from entry to cover fees and still m
 Reject signals where the potential loss exceeds half the potential gain:
 
 ```typescript
-({ pendingSignal, currentPrice }) => {
-  const { priceOpen = currentPrice, priceTakeProfit, priceStopLoss, position } = pendingSignal;
+({ currentSignal, currentPrice }) => {
+  const { priceOpen = currentPrice, priceTakeProfit, priceStopLoss, position } = currentSignal;
   const reward = position === 'long'
     ? priceTakeProfit - priceOpen
     : priceOpen - priceTakeProfit;
@@ -177,16 +177,16 @@ addRiskSchema({
   riskName: 'production',
   validations: [
     // 1. Minimum TP distance
-    ({ pendingSignal, currentPrice }) => {
-      const { priceOpen = currentPrice, priceTakeProfit, position } = pendingSignal;
+    ({ currentSignal, currentPrice }) => {
+      const { priceOpen = currentPrice, priceTakeProfit, position } = currentSignal;
       const tp = position === 'long'
         ? ((priceTakeProfit - priceOpen) / priceOpen) * 100
         : ((priceOpen - priceTakeProfit) / priceOpen) * 100;
       if (tp < 1) throw new Error(`TP too close: ${tp.toFixed(2)}%`);
     },
     // 2. Minimum R/R ratio
-    ({ pendingSignal, currentPrice }) => {
-      const { priceOpen = currentPrice, priceTakeProfit, priceStopLoss, position } = pendingSignal;
+    ({ currentSignal, currentPrice }) => {
+      const { priceOpen = currentPrice, priceTakeProfit, priceStopLoss, position } = currentSignal;
       const reward = position === 'long' ? priceTakeProfit - priceOpen : priceOpen - priceTakeProfit;
       const risk   = position === 'long' ? priceOpen - priceStopLoss : priceStopLoss - priceOpen;
       if (reward / risk < 2) throw new Error('Poor R/R ratio');

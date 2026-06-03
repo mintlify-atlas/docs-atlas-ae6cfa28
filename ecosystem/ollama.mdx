@@ -25,7 +25,7 @@ The `@backtest-kit/ollama` package provides unified LLM inference across more th
 
 <CardGroup cols={2}>
   <Card title="Token Rotation" icon="arrows-rotate">
-    Automatic API key rotation for Ollama — cycle through multiple local instances to distribute inference load across models or GPUs.
+    Automatic API key rotation for Ollama — cycle through multiple local instances to distribute inference load. Other providers throw clear errors on key exhaustion instead of silently failing.
   </Card>
   <Card title="Structured Output" icon="brackets-curly">
     Enforced JSON schema for trading signals. Every response is validated to contain a position direction, entry price, TP/SL levels, and risk notes before being returned.

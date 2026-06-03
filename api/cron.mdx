@@ -1,7 +1,7 @@
 ---
-title: "Cron: Virtual-Time Scheduler for Backtest Kit"
+title: "Cron: Virtual-Time Periodic Job Scheduler for Strategies"
 sidebarTitle: "Cron"
-description: "Register periodic and fire-once jobs that execute in virtual backtest time. Cron uses mutex semantics to coordinate across parallel backtests without double-firing."
+description: "Register periodic and fire-once jobs that run in virtual backtest time. Singleshot coordination across parallel backtests prevents double invocation."
 ---
 
 `Cron` is a built-in scheduler that fires handlers on candle-interval boundaries in **virtual time** — the same time stream your strategies see during backtesting. Registered jobs are coordinated across all parallel `Backtest.background()` runs: when multiple symbol backtests reach the same interval boundary simultaneously, only **one** handler invocation fires and all parallel waiters share the same in-flight promise. This singleshot coordination prevents double-firing without any external locking mechanism.

@@ -1,7 +1,7 @@
 ---
-title: "Cron Scheduler: Virtual-Time Periodic Jobs"
+title: "Cron Scheduler: Virtual-Time Jobs for Parallel Backtests"
 sidebarTitle: "Cron Scheduler"
-description: "Register periodic or fire-once jobs that run in virtual backtest time. Cron coordinates across parallel symbol backtests so each boundary fires exactly once."
+description: "Register periodic or fire-once jobs running in virtual backtest time. Cron coordinates across parallel symbol runs so each boundary fires exactly once."
 ---
 
 Cron is a periodic and fire-once scheduler that runs in **virtual time** — the same time stream your strategies see in backtest mode. Rather than relying on wall-clock intervals, handlers fire on candle-interval boundaries (`1m`, `5m`, `1h`, `1d`, …). When multiple `Backtest.background()` calls run in parallel (e.g. five symbols in one process), the first symbol to reach a given boundary opens a shared slot; the others await the same promise and are released together when it settles. This means your handler is called exactly once per boundary regardless of how many symbols are running — no duplicate Telegram fetches, no double cache warm-ups.

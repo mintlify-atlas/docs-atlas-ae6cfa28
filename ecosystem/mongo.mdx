@@ -1,7 +1,7 @@
 ---
 title: "@backtest-kit/mongo: MongoDB and Redis Persistence"
 sidebarTitle: "MongoDB"
-description: "Replace file-based ./dump/ storage with MongoDB and Redis for production deployments. All 15 IPersist* contracts implemented with O(1) cache reads and atomic writes."
+description: "Production MongoDB and Redis persistence for backtest-kit. All 15 IPersist* contracts with O(1) Redis reads, atomic writes, and look-ahead bias protection."
 ---
 
 The `@backtest-kit/mongo` package replaces backtest-kit's default file-based `./dump/` storage with MongoDB as the source of truth and Redis as an O(1) lookup cache. During backtests, the engine performs thousands of context-keyed reads per second — Redis eliminates per-request B-tree traversal and makes repeated reads effectively free. MongoDB provides durability, atomic upserts, and a queryable signal history that survives process restarts. All 15 `IPersist*Instance` contracts from the core library are fully implemented, so strategy code requires absolutely no changes.

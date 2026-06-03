@@ -1,7 +1,7 @@
 ---
-title: "@backtest-kit/pinets: Run Pine Script in Node.js"
+title: "@backtest-kit/pinets: Run Pine Script v5/v6 in Node.js"
 sidebarTitle: "Pine Script"
-description: "Port TradingView Pine Script v5/v6 strategies to Backtest Kit with zero rewrite. Load .pine files or code strings and extract trading signals from plot() outputs."
+description: "Run TradingView Pine Script v5/v6 in Node.js via PineTS. Load .pine files or code strings and map plot() outputs to backtest-kit trading signals."
 ---
 
 The `@backtest-kit/pinets` package lets you run TradingView Pine Script strategies directly inside Node.js using the [PineTS](https://github.com/QuantForgeOrg/PineTS) runtime. If you have a working TradingView strategy — whether a custom indicator, a breakout system, or a multi-condition entry script — you can load the `.pine` file directly and use its `plot()` outputs as trading signals in backtest-kit without rewriting a single line of Pine Script logic. The translation from TradingView to backtest-kit is a mapping step, not a rewrite.

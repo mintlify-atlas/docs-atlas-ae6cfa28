@@ -1,7 +1,7 @@
 ---
-title: "Deploying Live Trading Bots with Backtest Kit"
+title: "Live Trading: Deploy Production Bots with Backtest Kit"
 sidebarTitle: "Live Trading"
-description: "Switch from backtesting to live execution with Live.background(). The same strategy code runs unchanged, with crash-safe persistence and automatic state recovery."
+description: "Switch from backtest to live execution with Live.background(). The same strategy code runs unchanged, with crash-safe persistence and state recovery."
 ---
 
 Switching from backtest to live trading in Backtest Kit requires changing one class name and removing the `frameName` field. Everything else — your `addExchangeSchema`, `addRiskSchema`, `addStrategySchema` registrations, and your `getSignal` logic — stays exactly the same. The engine handles real-time clock progression, crash-safe persistence, and infinite monitoring automatically.

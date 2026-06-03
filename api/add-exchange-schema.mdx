@@ -1,7 +1,7 @@
 ---
-title: "addExchangeSchema: Register a Market Data Source"
+title: "addExchangeSchema: Connect an Exchange Data Source"
 sidebarTitle: "addExchangeSchema"
-description: "Register a named exchange adapter that provides OHLCV candles, price formatting, and optional order book and aggregated trade data to Backtest Kit strategies."
+description: "Register a named exchange adapter that provides OHLCV candles, price formatting, and optional order book and aggregated trade data to strategies."
 ---
 
 `addExchangeSchema` connects Backtest Kit to a market data source. The exchange adapter is the single point of contact for all price data consumed by strategies: VWAP calculation, candle history, order book snapshots, and aggregated trade streams. Once registered, the exchange is referenced by name in every `Backtest.run`, `Live.run`, and `Walker.run` context. The adapter can wrap any data provider—CCXT, a proprietary REST API, or a local database.

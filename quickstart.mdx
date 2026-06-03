@@ -1,7 +1,7 @@
 ---
-title: "Get Started with Backtest Kit in Minutes"
+title: "Backtest Kit Quickstart: First Strategy in Minutes"
 sidebarTitle: "Quickstart"
-description: "Install Backtest Kit, register your exchange and strategy schemas, run your first backtest, and switch to live trading — all in under five minutes."
+description: "Install Backtest Kit, register exchange and strategy schemas, run your first backtest, and switch to live trading — all in under five minutes."
 ---
 
 This guide takes you from zero to a running backtest in a single sitting. You will install the package, configure logging, register an exchange data source, define risk rules, attach a time frame, write a signal generator, and run your first backtest against historical candle data. At the end you will see how to switch to live trading by changing a single class name.
@@ -69,15 +69,15 @@ import { addExchangeSchema } from 'backtest-kit';
 
 addExchangeSchema({
   exchangeName: 'binance',
-  getCandles: async (symbol, interval, since, limit) => {
+  getCandles: async (symbol, interval, since, limit, backtest) => {
     const exchange = new ccxt.binance();
     const ohlcv = await exchange.fetchOHLCV(symbol, interval, since.getTime(), limit);
     return ohlcv.map(([timestamp, open, high, low, close, volume]) => ({
       timestamp, open, high, low, close, volume,
     }));
   },
-  formatPrice: (symbol, price) => price.toFixed(2),
-  formatQuantity: (symbol, quantity) => quantity.toFixed(8),
+  formatPrice: async (symbol, price) => price.toFixed(2),
+  formatQuantity: async (symbol, quantity) => quantity.toFixed(8),
 });
 ```
 
@@ -96,8 +96,8 @@ addRiskSchema({
   riskName: 'demo',
   validations: [
     // Take-profit must be at least 1% from entry
-    ({ pendingSignal, currentPrice }) => {
-      const { priceOpen = currentPrice, priceTakeProfit, position } = pendingSignal;
+    ({ currentSignal, currentPrice }) => {
+      const { priceOpen = currentPrice, priceTakeProfit, position } = currentSignal;
       const tpDistance = position === 'long'
         ? ((priceTakeProfit - priceOpen) / priceOpen) * 100
         : ((priceOpen - priceTakeProfit) / priceOpen) * 100;
@@ -106,8 +106,8 @@ addRiskSchema({
       }
     },
     // Reward must be at least 2× the risk
-    ({ pendingSignal, currentPrice }) => {
-      const { priceOpen = currentPrice, priceTakeProfit, priceStopLoss, position } = pendingSignal;
+    ({ currentSignal, currentPrice }) => {
+      const { priceOpen = currentPrice, priceTakeProfit, priceStopLoss, position } = currentSignal;
       const reward = position === 'long' ? priceTakeProfit - priceOpen : priceOpen - priceTakeProfit;
       const risk   = position === 'long' ? priceOpen - priceStopLoss : priceStopLoss - priceOpen;
       if (reward / risk < 2) {

@@ -1,7 +1,7 @@
 ---
 title: "Broker Adapter: Transactional Live Order Execution"
 sidebarTitle: "Broker Adapter"
-description: "Connect Backtest Kit to a real exchange with transactional safety. Every commit fires before internal state mutates — exchange failures roll back automatically."
+description: "Connect Backtest Kit to a real exchange with transactional safety. Every commit fires before state mutates — exchange failures roll back automatically."
 ---
 
 The broker adapter bridges Backtest Kit's signal engine to a live exchange (Binance, Bybit, or any CCXT-compatible venue). Without an adapter, backtest and live modes both use simulated fills; once you wire one in, every state-changing commit — opening a position, closing it, adjusting a trailing stop — calls your exchange implementation **before** any internal state mutation. If the exchange rejects the order, times out, or throws for any reason, the mutation is skipped and the framework retries on the next tick. This gives you transactional semantics without any extra bookkeeping.

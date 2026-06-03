@@ -1,7 +1,7 @@
 ---
-title: "Broker: Transactional Live Exchange Adapter"
+title: "Broker: Transactional Live Order Execution Adapter"
 sidebarTitle: "Broker"
-description: "The Broker facade connects Backtest Kit to real exchanges with transactional safety. Implement IBroker and register it with useBrokerAdapter before calling enable()."
+description: "The Broker facade connects Backtest Kit to real exchanges with transactional safety. Implement IBroker, register with useBrokerAdapter, then call enable()."
 ---
 
 The `Broker` singleton is the bridge between Backtest Kit's internal position state and a real exchange. Every commit operation (open, close, partial, trailing, breakeven, DCA) is intercepted **before** the corresponding internal state mutation. If the adapter method throws — for example, because an exchange order was rejected, the network timed out, or the fill poll exceeded the maximum attempts — the mutation is skipped and the framework retries automatically on the next tick. This gives the adapter full transactional control: the internal state is never ahead of what the exchange has actually confirmed.

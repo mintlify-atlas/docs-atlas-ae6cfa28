@@ -1,7 +1,7 @@
 ---
 title: "getAggregatedTrades: Fetch Aggregated Trade History"
 sidebarTitle: "Aggregated Trades"
-description: "Fetch aggregated trades with look-ahead bias protection. The 'to' timestamp is always aligned to the 1-minute boundary. Supports limit-based pagination."
+description: "Fetch aggregated trade history with look-ahead bias protection. The to timestamp aligns to the 1-minute boundary and paginates backward by a trade limit."
 ---
 
 `getAggregatedTrades` retrieves recent trade-by-trade history for a symbol from the registered exchange adapter. Like all data-fetching functions in Backtest Kit, it uses `AsyncLocalStorage` to read the current execution context and aligns the `to` boundary strictly to the 1-minute mark, guaranteeing that no future trades can leak into the dataset. The function supports both single-window and paginated fetches depending on whether a `limit` is specified.

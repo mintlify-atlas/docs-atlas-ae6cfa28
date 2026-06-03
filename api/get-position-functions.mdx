@@ -1,7 +1,7 @@
 ---
 title: "Position Query Functions: Read Current Position State"
 sidebarTitle: "Position Queries"
-description: "Read-only functions for inspecting the current open position: PNL, effective price, DCA entries, partial closes, drawdown metrics, and timing information."
+description: "Read-only functions for inspecting an open position: PNL, effective DCA price, partial closes, peak profit, drawdown metrics, and timing information."
 ---
 
 Position query functions are read-only utilities for inspecting the state of the currently open position without mutating it. They all operate within the current execution context (symbol, strategy, exchange, frame), automatically reading the correct backtest timestamp or live wall-clock time. Functions that depend on the current price — such as PNL queries — call `getAveragePrice` internally, so no explicit price argument is needed. All functions return `null` when no pending or scheduled signal exists for the given symbol.
@@ -192,12 +192,108 @@ getPositionHighestProfitPrice(symbol: string): Promise<number>
   Trading pair symbol.
 </ParamField>
 
+### getPositionHighestProfitTimestamp
+
+Returns the timestamp (milliseconds) when the best profit price was recorded during this position's life.
+
+```typescript
+getPositionHighestProfitTimestamp(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
 ### getPositionHighestPnlPercentage
 
 Returns the PNL percentage at the moment the best profit price was recorded.
 
 ```typescript
 getPositionHighestPnlPercentage(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionHighestPnlCost
+
+Returns the PNL cost (in quote currency) at the moment the best profit price was recorded during this position's life.
+
+```typescript
+getPositionHighestPnlCost(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionHighestProfitBreakeven
+
+Returns whether breakeven was mathematically reachable at the highest profit price, using the same threshold formula as `getBreakeven`. Returns `null` if no pending signal exists.
+
+```typescript
+getPositionHighestProfitBreakeven(symbol: string): Promise<boolean>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionDrawdownMinutes
+
+Returns the number of minutes elapsed since the highest profit price was recorded — measuring how long the position has been pulling back from its peak.
+
+```typescript
+getPositionDrawdownMinutes(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionHighestProfitMinutes
+
+Alias for `getPositionDrawdownMinutes`. Returns the number of minutes elapsed since the last profit peak.
+
+```typescript
+getPositionHighestProfitMinutes(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionMaxDrawdownMinutes
+
+Returns the number of minutes elapsed since the worst loss price was recorded — how long ago the deepest drawdown occurred.
+
+```typescript
+getPositionMaxDrawdownMinutes(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionMaxDrawdownPrice
+
+Returns the price at the worst drawdown point. For LONG: minimum VWAP below effective entry. For SHORT: maximum VWAP above effective entry.
+
+```typescript
+getPositionMaxDrawdownPrice(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionMaxDrawdownTimestamp
+
+Returns the timestamp (milliseconds) when the worst loss price was recorded during this position's life.
+
+```typescript
+getPositionMaxDrawdownTimestamp(symbol: string): Promise<number>
 ```
 
 <ParamField path="symbol" type="string" required>
@@ -216,12 +312,135 @@ getPositionMaxDrawdownPnlPercentage(symbol: string): Promise<number>
   Trading pair symbol.
 </ParamField>
 
-### getPositionMaxDrawdownPrice
+### getPositionMaxDrawdownPnlCost
 
-Returns the price at the worst drawdown point. For LONG: minimum VWAP below effective entry. For SHORT: maximum VWAP above effective entry.
+Returns the PNL cost (in quote currency) at the worst price seen during this position's life.
 
 ```typescript
-getPositionMaxDrawdownPrice(symbol: string): Promise<number>
+getPositionMaxDrawdownPnlCost(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionHighestProfitDistancePnlPercentage
+
+Returns the distance in PNL percentage between the current price and the highest profit peak. Computed as `max(0, peakPnlPercentage − currentPnlPercentage)`.
+
+```typescript
+getPositionHighestProfitDistancePnlPercentage(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionHighestProfitDistancePnlCost
+
+Returns the distance in PNL cost between the current price and the highest profit peak. Computed as `max(0, peakPnlCost − currentPnlCost)`.
+
+```typescript
+getPositionHighestProfitDistancePnlCost(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionHighestMaxDrawdownPnlPercentage
+
+Returns the recovery distance in PNL percentage between the current price and the worst drawdown trough. Computed as `max(0, currentPnlPercentage − fallPnlPercentage)`.
+
+```typescript
+getPositionHighestMaxDrawdownPnlPercentage(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionHighestMaxDrawdownPnlCost
+
+Returns the recovery distance in PNL cost between the current price and the worst drawdown trough. Computed as `max(0, currentPnlCost − fallPnlCost)`.
+
+```typescript
+getPositionHighestMaxDrawdownPnlCost(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getMaxDrawdownDistancePnlPercentage
+
+Returns the peak-to-trough PNL percentage distance between the position's highest profit and deepest drawdown. Computed as `max(0, peakPnlPercentage − fallPnlPercentage)`.
+
+```typescript
+getMaxDrawdownDistancePnlPercentage(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getMaxDrawdownDistancePnlCost
+
+Returns the peak-to-trough PNL cost distance between the position's highest profit and deepest drawdown. Computed as `max(0, peakPnlCost − fallPnlCost)`.
+
+```typescript
+getMaxDrawdownDistancePnlCost(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+---
+
+## DCA & Partial History
+
+### getPositionLevels
+
+Returns the list of DCA entry prices for the current pending signal. The first element is always the original `priceOpen`; each subsequent element is a price added by `commitAverageBuy`. Returns `null` if no pending signal exists.
+
+```typescript
+getPositionLevels(symbol: string): Promise<number[] | null>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionPartials
+
+Returns the history of partial close events for the current pending signal. Each record includes `type` (`"profit"` or `"loss"`), `percent`, `currentPrice`, `costBasisAtClose`, `entryCountAtClose`, and `timestamp`. Returns `null` if no pending signal exists; returns an empty array if no partials have been executed.
+
+```typescript
+getPositionPartials(symbol: string): Promise<Array<{
+  type: "profit" | "loss";
+  percent: number;
+  currentPrice: number;
+  costBasisAtClose: number;
+  entryCountAtClose: number;
+  timestamp: number;
+}> | null>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionEntries
+
+Returns the list of DCA entry records (price and cost) for the current pending signal. The first element is the initial open; each subsequent element is added by `commitAverageBuy`. Returns `null` if no pending signal exists.
+
+```typescript
+getPositionEntries(symbol: string): Promise<Array<{
+  price: number;
+  cost: number;
+  timestamp: number;
+}> | null>
 ```
 
 <ParamField path="symbol" type="string" required>

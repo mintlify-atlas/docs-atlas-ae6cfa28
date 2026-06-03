@@ -1,7 +1,7 @@
 ---
 title: "Event Listeners: Subscribe to Signal and System Events"
 sidebarTitle: "Event Listeners"
-description: "Subscribe to backtest and live trading events: signal state changes, progress tracking, completion, risk rejections, partial profit/loss, and breakeven triggers."
+description: "Subscribe to trading events: signal lifecycle, backtest progress, completion, risk rejections, partial profit and loss milestones, pings, and breakeven."
 ---
 
 Backtest Kit exposes a rich set of event listeners built on reactive `Subject`-based emitters. Every listener wraps its callback in a `queued` function, which guarantees sequential async execution — if a callback returns a `Promise`, the next invocation waits for it to resolve before starting. All listeners return an unsubscribe function that tears down the subscription when called.
@@ -93,12 +93,30 @@ Fires when a `Live.background()` execution completes.
 listenDoneLive(fn: (event: DoneContract) => void): () => void
 ```
 
-### listenDoneLiveOnce / listenDoneBacktestOnce
+### listenDoneWalker
+
+Fires when a `Walker.background()` execution completes.
+
+```typescript
+listenDoneWalker(fn: (event: DoneContract) => void): () => void
+```
+
+### listenDoneLiveOnce / listenDoneBacktestOnce / listenDoneWalkerOnce
 
 One-shot filtered variants for completion events.
 
 ```typescript
 listenDoneBacktestOnce(
+  filterFn: (event: DoneContract) => boolean,
+  fn: (event: DoneContract) => void
+): () => void
+
+listenDoneLiveOnce(
+  filterFn: (event: DoneContract) => boolean,
+  fn: (event: DoneContract) => void
+): () => void
+
+listenDoneWalkerOnce(
   filterFn: (event: DoneContract) => boolean,
   fn: (event: DoneContract) => void
 ): () => void
@@ -117,6 +135,16 @@ listenBacktestProgress(fn: (event: ProgressBacktestContract) => void): () => voi
 ```
 
 `ProgressBacktestContract` contains `{ symbol, strategyName, exchangeName, totalFrames, processedFrames, progress }` where `progress` is `0.0–1.0`.
+
+### listenWalkerProgress
+
+Receive progress updates during `Walker.background()` execution, emitted after each strategy completes.
+
+```typescript
+listenWalkerProgress(fn: (event: ProgressWalkerContract) => void): () => void
+```
+
+`ProgressWalkerContract` contains `{ walkerName, exchangeName, frameName, symbol, totalStrategies, processedStrategies, progress }` where `progress` is `0.0–1.0`.
 
 ### listenPerformance
 
@@ -217,6 +245,63 @@ Fires every tick when no signal is pending or scheduled.
 
 ```typescript
 listenIdlePing(fn: (event: IdlePingContract) => void): () => void
+```
+
+### listenIdlePingOnce
+
+One-shot filtered subscription to idle ping events.
+
+```typescript
+listenIdlePingOnce(
+  filterFn: (event: IdlePingContract) => boolean,
+  fn: (event: IdlePingContract) => void
+): () => void
+```
+
+---
+
+## Lifecycle Events
+
+### listenBeforeStart
+
+Fires exactly once per `run()` invocation, immediately before the first candle or tick is processed. Useful for run-scoped initialization: opening log files, resetting accumulators, sending a "run started" notification.
+
+```typescript
+listenBeforeStart(fn: (event: BeforeStartContract) => void): () => void
+```
+
+`BeforeStartContract` includes `{ symbol, strategyName, exchangeName, frameName, backtest, currentPrice, when, timestamp }`. In backtest mode `when` is the planned frame start date; in live mode it is the current wall-clock time aligned to the minute.
+
+### listenBeforeStartOnce
+
+One-shot filtered subscription to before-start events.
+
+```typescript
+listenBeforeStartOnce(
+  filterFn: (event: BeforeStartContract) => boolean,
+  fn: (event: BeforeStartContract) => void
+): () => void
+```
+
+### listenAfterEnd
+
+Fires exactly once per `run()` invocation after the strategy iterator finishes — whether by reaching the end of the frame, being stopped via `stopStrategy`, throwing an error, or external cancellation. Always paired with a preceding `listenBeforeStart` event. Useful for teardown: flushing buffers, closing files, computing final aggregates.
+
+```typescript
+listenAfterEnd(fn: (event: AfterEndContract) => void): () => void
+```
+
+`AfterEndContract` includes `{ symbol, strategyName, exchangeName, frameName, backtest, currentPrice, when, timestamp }`. In backtest mode `when` is the cursor position of the last processed candle.
+
+### listenAfterEndOnce
+
+One-shot filtered subscription to after-end events.
+
+```typescript
+listenAfterEndOnce(
+  filterFn: (event: AfterEndContract) => boolean,
+  fn: (event: AfterEndContract) => void
+): () => void
 ```
 
 ---
