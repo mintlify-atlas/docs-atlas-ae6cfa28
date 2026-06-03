@@ -1,0 +1,167 @@
+---
+title: "setLogger: Configure Backtest Kit Logging Output"
+sidebarTitle: "setLogger"
+description: "Wire Backtest Kit's internal log output to your preferred logger. Pass log, debug, info, and warn functions to capture framework messages in your logging system."
+---
+
+By default Backtest Kit suppresses all internal log output. Call `setLogger` once at startup — before registering schemas — to route framework messages to `console`, a structured logger like `pino` or `winston`, or any custom sink. The `ILogger` interface is intentionally minimal: four methods that accept a `topic` string followed by variadic arguments.
+
+---
+
+## setLogger
+
+```typescript
+setLogger(logger: ILogger): void
+```
+
+<ParamField path="logger" type="ILogger" required>
+  An object implementing the `ILogger` interface. All four methods are required; use no-op functions to silence specific levels.
+</ParamField>
+
+Call this before any schema registration for complete log coverage, including initialization messages from `addExchangeSchema`, `addStrategySchema`, and related functions.
+
+---
+
+## ILogger Interface
+
+```typescript
+interface ILogger {
+  log(topic: string, ...args: any[]): void;
+  debug(topic: string, ...args: any[]): void;
+  info(topic: string, ...args: any[]): void;
+  warn(topic: string, ...args: any[]): void;
+}
+```
+
+<ParamField path="log" type="(topic: string, ...args: any[]) => void" required>
+  General-purpose messages: significant lifecycle events, strategy ticks, signal state changes.
+</ParamField>
+
+<ParamField path="debug" type="(topic: string, ...args: any[]) => void" required>
+  Detailed diagnostic output: intermediate states during candle fetches, indicator calculations, DI service routing.
+</ParamField>
+
+<ParamField path="info" type="(topic: string, ...args: any[]) => void" required>
+  Informational summaries: successful completions, schema validations, cache hits/misses.
+</ParamField>
+
+<ParamField path="warn" type="(topic: string, ...args: any[]) => void" required>
+  Potentially problematic situations: deprecated usage, missing optional configuration, unexpected conditions that do not stop execution.
+</ParamField>
+
+---
+
+## Examples
+
+### Using console
+
+The simplest approach — route everything to the standard Node.js console:
+
+```typescript
+import { setLogger } from 'backtest-kit';
+
+setLogger({
+  log: console.log,
+  debug: console.debug,
+  info: console.info,
+  warn: console.warn,
+});
+```
+
+### Silent (no logging)
+
+Pass no-op functions to suppress all output:
+
+```typescript
+import { setLogger } from 'backtest-kit';
+
+const noop = () => {};
+setLogger({ log: noop, debug: noop, info: noop, warn: noop });
+```
+
+### Production-only logging (warn + info only)
+
+Suppress verbose debug/log output in production:
+
+```typescript
+import { setLogger } from 'backtest-kit';
+
+setLogger({
+  log: () => {},           // suppress verbose tick logs
+  debug: () => {},         // suppress debug output
+  info: console.info,      // keep informational summaries
+  warn: console.warn,      // always show warnings
+});
+```
+
+### Using pino
+
+```typescript
+import pino from 'pino';
+import { setLogger } from 'backtest-kit';
+
+const logger = pino({ level: 'info' });
+
+setLogger({
+  log: (topic, ...args) => logger.info({ topic }, ...args),
+  debug: (topic, ...args) => logger.debug({ topic }, ...args),
+  info: (topic, ...args) => logger.info({ topic }, ...args),
+  warn: (topic, ...args) => logger.warn({ topic }, ...args),
+});
+```
+
+---
+
+## Additional Startup Utilities
+
+### waitForReady
+
+Block until all required schema registries are populated. Useful when schemas are registered asynchronously (lazy imports, remote config, plugin loading).
+
+```typescript
+waitForReady(isBacktest?: boolean): Promise<void>
+```
+
+<ParamField path="isBacktest" type="boolean" default="true">
+  When `true` (default), waits for exchange, frame, **and** strategy schemas to be registered. When `false` (live mode), only exchange and strategy schemas are required — frames are unused in live mode.
+</ParamField>
+
+Polls every second for up to a framework-defined maximum timeout. Returns silently if the timeout elapses — the subsequent `Backtest.run` / `Live.run` call will surface a clearer error.
+
+```typescript
+import { waitForReady, Backtest } from 'backtest-kit';
+
+import './schemas/exchange';
+import './schemas/strategy';
+import './schemas/frame';
+
+await waitForReady();
+Backtest.background('BTCUSDT', { strategyName, exchangeName, frameName });
+```
+
+### stopStrategy
+
+Gracefully stop a live strategy from generating new signals without force-closing any currently open position. The existing signal continues to monitor TP/SL until natural closure.
+
+```typescript
+stopStrategy(symbol: string): Promise<void>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol to stop signal generation for.
+</ParamField>
+
+### shutdown
+
+Emit a shutdown signal to all components listening to `shutdownEmitter`. Use in `SIGINT` / `SIGTERM` handlers for graceful process exit.
+
+```typescript
+shutdown(): void
+```
+
+```typescript
+process.on('SIGINT', () => {
+  shutdown();
+  process.exit(0);
+});
+```

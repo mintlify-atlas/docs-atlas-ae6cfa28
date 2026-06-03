@@ -1,0 +1,108 @@
+---
+title: "@backtest-kit/cli: Zero-Boilerplate Strategy Runner"
+sidebarTitle: "CLI"
+description: "Run backtests, paper trading, and live bots from the command line with zero setup code. @backtest-kit/cli handles storage, notifications, and candle caching automatically."
+---
+
+The `@backtest-kit/cli` package is a zero-boilerplate CLI runner for backtest-kit strategies. Point it at your strategy file and run backtests, paper trading, or live bots without writing a single line of infrastructure code. Storage, candle caching, signal logging, Telegram notifications, and the web dashboard are all wired up automatically — your project contains only the strategy logic itself.
+
+## Key Features
+
+<CardGroup cols={3}>
+  <Card title="Zero Config" icon="bolt">
+    Run a backtest with one command — no exchange registration, runner, or persistence setup code required.
+  </Card>
+  <Card title="Three Modes" icon="arrows-rotate">
+    Switch between `--backtest`, `--paper`, and `--live` with graceful SIGINT shutdown built in.
+  </Card>
+  <Card title="Auto Cache" icon="database">
+    Warms the OHLCV candle cache for all intervals automatically before the backtest starts.
+  </Card>
+  <Card title="Web Dashboard" icon="chart-line">
+    Launch the full `@backtest-kit/ui` trading dashboard with a single `--ui` flag — no extra config.
+  </Card>
+  <Card title="Telegram Alerts" icon="bell">
+    Formatted trade notifications with price charts sent to your channel via `--telegram`.
+  </Card>
+  <Card title="Monorepo Ready" icon="folder-tree">
+    Each strategy's `dump/`, `modules/`, and `template/` directories are automatically isolated by entry point directory.
+  </Card>
+</CardGroup>
+
+<Note>
+  All infrastructure code — storage adapters, exchange registration, the runner loop, candle caching — lives inside `@backtest-kit/cli`. Your project contains only your strategy files. There is nothing to maintain beyond your strategy logic.
+</Note>
+
+## Getting Started
+
+Initialize a new project with a single command:
+
+<Steps>
+  <Step title="Scaffold the project">
+    ```bash
+    npx @backtest-kit/cli --init --output my-project
+    ```
+    The generator creates a ready-to-run project. Library documentation is fetched automatically into `docs/lib/` on init.
+  </Step>
+  <Step title="Install dependencies">
+    ```bash
+    cd my-project
+    npm install
+    ```
+  </Step>
+  <Step title="Start running">
+    ```bash
+    npm start
+    ```
+    The default `package.json` script wires `@backtest-kit/cli` as the runner. No additional configuration is needed.
+  </Step>
+</Steps>
+
+## Three Execution Modes
+
+Pass one flag to select the execution mode. The strategy file itself is identical across all three.
+
+```bash
+# Historical backtest — replays candle data and generates a PNL report
+npm start -- --backtest
+
+# Paper trading — runs against live candles with no real orders
+npm start -- --paper
+
+# Live trading — connects to your exchange via API keys in .env
+npm start -- --live
+```
+
+| Flag | Description |
+|---|---|
+| `--backtest` | Replay historical OHLCV data and produce a Markdown PNL report |
+| `--paper` | Live candle feed with simulated order fills |
+| `--live` | Real order execution via your configured exchange adapter |
+
+## Docker Integration
+
+The CLI can generate a self-contained Docker workspace with a ready-to-use `docker-compose.yaml` and strategy entry point:
+
+```bash
+npx @backtest-kit/cli --docker
+cd backtest-kit-docker
+```
+
+Start a live bot with environment variables:
+
+```bash
+MODE=live SYMBOL=TRXUSDT STRATEGY_FILE=./content/feb_2026/feb_2026.strategy.ts \
+  docker-compose up -d
+
+docker-compose logs -f
+```
+
+The Docker setup provides automatic restarts and zero-downtime trading out of the box.
+
+## Multiple Symbol Parallel
+
+For power users running many symbols concurrently, `@backtest-kit/cli` supports launching multiple symbols in parallel from a single process. Each symbol's storage is automatically isolated so signals, dumps, and caches never collide between strategies.
+
+<Tip>
+  See the [@backtest-kit/cli NPM page](https://www.npmjs.com/package/@backtest-kit/cli) for full documentation on the `--symbols` flag and parallel configuration options.
+</Tip>

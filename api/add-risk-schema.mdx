@@ -1,0 +1,162 @@
+---
+title: "addRiskSchema: Register Position Risk Validation Rules"
+sidebarTitle: "addRiskSchema"
+description: "Define a named set of validation functions that run before any signal is accepted. Throw to reject; return to approve. Used for TP distance, R/R ratios, and position limits."
+---
+
+`addRiskSchema` registers a named risk profile that gates signal acceptance before any position is opened. When a strategy references a `riskName`, Backtest Kit runs all validation functions in that profile against the incoming signal. Any validation that throws—or returns an `IRiskRejectionResult`—rejects the signal and emits a `riskSubject` event. Returning `void` or `null` from a validation approves the signal.
+
+Multiple strategies can share the same risk profile, and a single strategy can reference multiple profiles via `riskList`. The `ClientRisk` instance tracking active positions is shared across all strategies that reference the same `riskName`, enabling cross-strategy portfolio-level limits.
+
+## Function Signature
+
+```typescript
+addRiskSchema(riskSchema: IRiskSchema): void
+```
+
+## Parameters
+
+<ParamField body="riskName" type="string (RiskName)" required>
+  A unique string identifier for this risk profile. Referenced as `riskName` in `addStrategySchema` and as `riskList` entries. Duplicate names throw at registration.
+</ParamField>
+
+<ParamField body="validations" type="Array<IRiskValidation | IRiskValidationFn>" required>
+  Array of validation rules. Each entry is either:
+  - A plain function `(payload: IRiskValidationPayload) => RiskRejection | Promise<RiskRejection>`
+  - An object `{ validate: IRiskValidationFn, note?: string }` with an optional description.
+
+  Validations run in array order. The first rejection stops evaluation.
+</ParamField>
+
+<ParamField body="note" type="string">
+  Optional developer note for documentation or introspection.
+</ParamField>
+
+<ParamField body="callbacks" type="Partial<IRiskCallbacks>">
+  Optional lifecycle callbacks:
+
+  - `onRejected(symbol, params)` — called when a signal is rejected.
+  - `onAllowed(symbol, params)` — called when a signal passes all validations.
+</ParamField>
+
+## IRiskValidationPayload — Validation Context
+
+Each validation function receives this payload:
+
+<ResponseField name="symbol" type="string">
+  Trading pair symbol (e.g., `"BTCUSDT"`).
+</ResponseField>
+
+<ResponseField name="currentSignal" type="IRiskSignalRow">
+  The signal being evaluated. Includes `position`, `priceOpen`, `priceTakeProfit`, `priceStopLoss`, `minuteEstimatedTime`, and `cost`. `priceOpen` is always present (Backtest Kit calculates the effective entry before running validations).
+</ResponseField>
+
+<ResponseField name="strategyName" type="string">
+  The strategy requesting the position.
+</ResponseField>
+
+<ResponseField name="exchangeName" type="string">
+  The exchange on which the signal will be executed.
+</ResponseField>
+
+<ResponseField name="riskName" type="string">
+  The risk profile being evaluated.
+</ResponseField>
+
+<ResponseField name="frameName" type="string">
+  The frame for backtest runs; empty string for live mode.
+</ResponseField>
+
+<ResponseField name="currentPrice" type="number">
+  Current VWAP price at the moment of validation.
+</ResponseField>
+
+<ResponseField name="timestamp" type="number">
+  Unix timestamp in milliseconds of the current tick.
+</ResponseField>
+
+<ResponseField name="activePositionCount" type="number">
+  Total number of open positions tracked across all strategies sharing this risk profile. Use this to enforce portfolio-wide position limits.
+</ResponseField>
+
+<ResponseField name="activePositions" type="IRiskActivePosition[]">
+  Full list of currently active positions with `strategyName`, `exchangeName`, `symbol`, `position`, `priceOpen`, `priceStopLoss`, `priceTakeProfit`, `minuteEstimatedTime`, and `openTimestamp`.
+</ResponseField>
+
+## Example — TP Distance and R/R Ratio Validations
+
+```typescript
+import { addRiskSchema } from 'backtest-kit';
+
+addRiskSchema({
+  riskName: 'conservative',
+
+  validations: [
+    // Validation 1: TP must be at least 1% from entry
+    {
+      validate: ({ currentSignal, currentPrice }) => {
+        const { priceOpen = currentPrice, priceTakeProfit, position } = currentSignal;
+        const tpDistance = position === 'long'
+          ? ((priceTakeProfit - priceOpen) / priceOpen) * 100
+          : ((priceOpen - priceTakeProfit) / priceOpen) * 100;
+
+        if (tpDistance < 1) {
+          throw new Error(`TP too close: ${tpDistance.toFixed(2)}% (minimum 1%)`);
+        }
+      },
+      note: 'Minimum 1% take-profit distance',
+    },
+
+    // Validation 2: Risk/Reward ratio must be at least 2:1
+    {
+      validate: ({ currentSignal, currentPrice }) => {
+        const { priceOpen = currentPrice, priceTakeProfit, priceStopLoss, position } = currentSignal;
+        const reward = position === 'long'
+          ? priceTakeProfit - priceOpen
+          : priceOpen - priceTakeProfit;
+        const risk = position === 'long'
+          ? priceOpen - priceStopLoss
+          : priceStopLoss - priceOpen;
+
+        if (risk <= 0 || reward / risk < 2) {
+          throw new Error(`Poor R/R ratio: ${(reward / risk).toFixed(2)} (minimum 2.0)`);
+        }
+      },
+      note: 'Minimum 2:1 reward-to-risk ratio',
+    },
+
+    // Validation 3: No more than 3 open positions across the portfolio
+    ({ activePositionCount }) => {
+      if (activePositionCount >= 3) {
+        throw new Error(`Portfolio limit reached: ${activePositionCount} active positions`);
+      }
+    },
+  ],
+
+  callbacks: {
+    onRejected: (symbol, params) => {
+      console.warn(`[RISK] Signal rejected for ${symbol} (${params.strategyName})`);
+    },
+    onAllowed: (symbol, params) => {
+      console.debug(`[RISK] Signal approved for ${symbol} (${params.strategyName})`);
+    },
+  },
+});
+```
+
+Then reference the profile in a strategy:
+
+```typescript
+import { addStrategySchema } from 'backtest-kit';
+
+addStrategySchema({
+  strategyName: 'my-strategy',
+  interval: '5m',
+  riskName: 'conservative',   // all three validations run before any signal is accepted
+  getSignal: async (symbol) => { /* ... */ },
+});
+```
+
+<Note>
+  Throwing an error inside a validation function is the recommended rejection pattern. The error message becomes the `rejectionNote` on the emitted `RiskContract` event and is accessible via `listenRisk`. You can also return an `IRiskRejectionResult` object `{ id: string | null, note: string }` for structured rejection data.
+</Note>

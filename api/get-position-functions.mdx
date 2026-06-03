@@ -1,0 +1,331 @@
+---
+title: "Position Query Functions: Read Current Position State"
+sidebarTitle: "Position Queries"
+description: "Read-only functions for inspecting the current open position: PNL, effective price, DCA entries, partial closes, drawdown metrics, and timing information."
+---
+
+Position query functions are read-only utilities for inspecting the state of the currently open position without mutating it. They all operate within the current execution context (symbol, strategy, exchange, frame), automatically reading the correct backtest timestamp or live wall-clock time. Functions that depend on the current price — such as PNL queries — call `getAveragePrice` internally, so no explicit price argument is needed. All functions return `null` when no pending or scheduled signal exists for the given symbol.
+
+## Signal Access
+
+### getPendingSignal
+
+Returns the currently active pending signal for the strategy, or `null` if no position is open.
+
+```typescript
+getPendingSignal(symbol: string): Promise<IPublicSignalRow | null>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol (e.g., `"BTCUSDT"`).
+</ParamField>
+
+`IPublicSignalRow` extends `ISignalRow` with `originalPriceStopLoss`, `originalPriceTakeProfit`, `originalPriceOpen`, `partialExecuted`, `totalEntries`, `totalPartials`, and real-time `pnl`, `peakProfit`, `maxDrawdown` snapshots.
+
+### getScheduledSignal
+
+Returns the currently waiting scheduled signal (limit entry order), or `null`.
+
+```typescript
+getScheduledSignal(symbol: string): Promise<IScheduledSignalRow>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### hasNoPendingSignal
+
+Returns `true` if **no** active pending signal exists. Inverse of an internal `hasPendingSignal` check. Use as a guard before opening a new position.
+
+```typescript
+hasNoPendingSignal(symbol: string): Promise<boolean>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### hasNoScheduledSignal
+
+Returns `true` if **no** scheduled signal is waiting. Use as a guard before scheduling a new limit entry.
+
+```typescript
+hasNoScheduledSignal(symbol: string): Promise<boolean>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+---
+
+## Price & PNL
+
+### getPositionEffectivePrice
+
+Returns the cost-weighted harmonic mean of all DCA entry prices. With no DCA entries, equals `priceOpen`. Returns `null` if no pending signal exists.
+
+```typescript
+getPositionEffectivePrice(symbol: string): Promise<number | null>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+The effective price is recalculated after each partial close using `costBasisAtClose` snapshots, then blended with any entries added after the last partial. This is the price used in all internal PNL calculations.
+
+### getPositionPnlPercent
+
+Returns the current unrealized PNL as a percentage. Accounts for partial closes, DCA entries, slippage, and fees.
+
+```typescript
+getPositionPnlPercent(symbol: string): Promise<number | null>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionPnlCost
+
+Returns the current unrealized PNL in dollars: `pnlPercentage / 100 × totalInvestedCost`.
+
+```typescript
+getPositionPnlCost(symbol: string): Promise<number | null>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionInvestedCost
+
+Returns the total invested cost basis in dollars — the sum of all `_entry.cost` values.
+
+```typescript
+getPositionInvestedCost(symbol: string): Promise<number | null>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionInvestedCount
+
+Returns the number of DCA entries. `1` = original entry only; increments by `1` with each successful `commitAverageBuy`.
+
+```typescript
+getPositionInvestedCount(symbol: string): Promise<number | null>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+---
+
+## Timing
+
+### getPositionEstimateMinutes
+
+Returns the `minuteEstimatedTime` set in the signal DTO — the maximum expected hold duration before `time_expired`.
+
+```typescript
+getPositionEstimateMinutes(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionCountdownMinutes
+
+Returns the remaining minutes before `time_expired`, clamped to `0`. Computes `minuteEstimatedTime − elapsedMinutes`.
+
+```typescript
+getPositionCountdownMinutes(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionActiveMinutes
+
+Returns the number of minutes the position has been active since `pendingAt`.
+
+```typescript
+getPositionActiveMinutes(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionWaitingMinutes
+
+Returns the number of minutes the scheduled signal has been waiting for activation (since `scheduledAt`).
+
+```typescript
+getPositionWaitingMinutes(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+---
+
+## Peak Profit & Max Drawdown
+
+### getPositionHighestProfitPrice
+
+Returns the best price reached in the profit direction during this position's life. For LONG: maximum VWAP seen above effective entry. For SHORT: minimum VWAP seen below effective entry.
+
+```typescript
+getPositionHighestProfitPrice(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionHighestPnlPercentage
+
+Returns the PNL percentage at the moment the best profit price was recorded.
+
+```typescript
+getPositionHighestPnlPercentage(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionMaxDrawdownPnlPercentage
+
+Returns the PNL percentage at the worst price seen during this position's life (deepest drawdown from entry).
+
+```typescript
+getPositionMaxDrawdownPnlPercentage(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+### getPositionMaxDrawdownPrice
+
+Returns the price at the worst drawdown point. For LONG: minimum VWAP below effective entry. For SHORT: maximum VWAP above effective entry.
+
+```typescript
+getPositionMaxDrawdownPrice(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+---
+
+## Entry Overlap Guards
+
+### getPositionEntryOverlap
+
+Returns `true` if `currentPrice` falls within the tolerance zone of any existing DCA entry level. Use this to prevent duplicate DCA entries at the same price area.
+
+```typescript
+getPositionEntryOverlap(
+  symbol: string,
+  currentPrice: number,
+  ladder?: IPositionOverlapLadder
+): Promise<boolean>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+<ParamField path="currentPrice" type="number" required>
+  Price to check against existing DCA levels.
+</ParamField>
+
+<ParamField path="ladder" type="IPositionOverlapLadder">
+  Tolerance zone config with `upperPercent` and `lowerPercent` (0–100 format). Default: `1.5%` both sides.
+</ParamField>
+
+Returns `false` if no pending signal exists.
+
+### getPositionPartialOverlap
+
+Returns `true` if `currentPrice` falls within the tolerance zone of any existing partial close price. Use this to prevent duplicate partial closes at the same price area.
+
+```typescript
+getPositionPartialOverlap(
+  symbol: string,
+  currentPrice: number,
+  ladder?: IPositionOverlapLadder
+): Promise<boolean>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+<ParamField path="currentPrice" type="number" required>
+  Price to check against existing partial close prices.
+</ParamField>
+
+<ParamField path="ladder" type="IPositionOverlapLadder">
+  Tolerance zone config. Default: `1.5%` both sides.
+</ParamField>
+
+Returns `false` if no pending signal exists or no partials have been executed yet.
+
+### getBreakeven
+
+Returns `true` if the current price has moved far enough in the profit direction to cover transaction costs. Uses the formula `(CC_PERCENT_SLIPPAGE + CC_PERCENT_FEE) * 2`.
+
+```typescript
+getBreakeven(symbol: string, currentPrice: number): Promise<boolean>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+<ParamField path="currentPrice" type="number" required>
+  Current market price to check against the breakeven threshold.
+</ParamField>
+
+---
+
+## Totals
+
+### getTotalPercentClosed
+
+Returns the total percentage of the position already closed via partial closes (0–100). `0` means nothing has been closed; `100` means fully exited via partials.
+
+```typescript
+getTotalPercentClosed(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+Correctly accounts for DCA entries added between partial closes.
+
+### getTotalCostClosed
+
+Returns the cost basis in dollars currently held (not yet closed by partials). Equals `totalInvestedCost` when no partials have been executed; decreases with each partial close and increases with each `commitAverageBuy`.
+
+```typescript
+getTotalCostClosed(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>

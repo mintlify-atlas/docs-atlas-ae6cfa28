@@ -1,0 +1,192 @@
+{
+  "projectType": "framework",
+  "projectName": "Backtest Kit",
+  "projectDescription": "A TypeScript framework for backtesting and live-trading strategies across crypto, forex, and DEX markets — with crash-safe persistence, signal validation, AI optimization, and a rich ecosystem of packages.",
+  "theme": "luma",
+  "primaryColor": "#1E6FFA",
+  "lightColor": "#EFF4FF",
+  "darkColor": "#0A2A6E",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "concepts"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "guides/schemas",
+              "guides/backtest",
+              "guides/live-trading",
+              "guides/signal-lifecycle",
+              "guides/risk-management"
+            ]
+          },
+          {
+            "group": "Advanced Features",
+            "pages": [
+              "guides/broker-adapter",
+              "guides/cron-scheduler",
+              "guides/candle-data",
+              "guides/pnl-calculation",
+              "guides/persistence"
+            ]
+          },
+          {
+            "group": "Ecosystem",
+            "pages": [
+              "ecosystem/cli",
+              "ecosystem/sidekick",
+              "ecosystem/ui",
+              "ecosystem/mongo",
+              "ecosystem/signals",
+              "ecosystem/pinets",
+              "ecosystem/graph",
+              "ecosystem/ollama"
+            ]
+          },
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/overview",
+              "examples/docker"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Schema Registration",
+            "pages": [
+              "api/add-strategy-schema",
+              "api/add-exchange-schema",
+              "api/add-frame-schema",
+              "api/add-risk-schema",
+              "api/add-sizing-schema",
+              "api/add-action-schema"
+            ]
+          },
+          {
+            "group": "Engine Facades",
+            "pages": [
+              "api/backtest",
+              "api/live",
+              "api/walker",
+              "api/performance"
+            ]
+          },
+          {
+            "group": "Position Management",
+            "pages": [
+              "api/commit-functions",
+              "api/get-position-functions"
+            ]
+          },
+          {
+            "group": "Market Data",
+            "pages": [
+              "api/get-candles",
+              "api/get-order-book",
+              "api/get-aggregated-trades"
+            ]
+          },
+          {
+            "group": "Event System",
+            "pages": [
+              "api/event-listeners",
+              "api/broker",
+              "api/cron"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "api/set-config",
+              "api/set-logger"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Identical strategy code runs in both backtest and live modes",
+    "Crash-safe atomic persistence with automatic recovery on restart",
+    "Signal validation with TP/SL direction checks, R/R ratios, and whipsaw protection",
+    "Streaming async generator architecture for memory-efficient large dataset processing",
+    "VWAP-based realistic pricing for backtest execution",
+    "Built-in Cron scheduler with virtual-time coordination across parallel backtests",
+    "Transactional broker adapter with rollback on exchange rejection",
+    "AI/LLM strategy optimization via Optimizer and multi-provider @backtest-kit/ollama",
+    "Rich report generation: PNL, Sharpe Ratio, Sortino, Calmar, win rate, and more",
+    "Multi-symbol parallel backtesting with DCA, partial profit/loss, trailing stops, breakeven"
+  ],
+  "publicApiSurface": [
+    "addStrategySchema(strategySchema)",
+    "addExchangeSchema(exchangeSchema)",
+    "addFrameSchema(frameSchema)",
+    "addRiskSchema(riskSchema)",
+    "addSizingSchema(sizingSchema)",
+    "addWalkerSchema(walkerSchema)",
+    "addActionSchema(actionSchema)",
+    "Backtest.run(symbol, context)",
+    "Backtest.background(symbol, context)",
+    "Backtest.dump(strategyName, path?)",
+    "Backtest.getData(strategyName)",
+    "Backtest.getReport(strategyName)",
+    "Live.run(symbol, context)",
+    "Live.background(symbol, context)",
+    "Live.dump(strategyName, path?)",
+    "Walker.run(symbol, context)",
+    "Walker.background(symbol, context)",
+    "Performance.getData(strategyName)",
+    "Performance.getReport(strategyName)",
+    "Cron.register({ name, interval?, symbols?, handler })",
+    "Cron.enable()",
+    "Cron.disable()",
+    "Broker.useBrokerAdapter(AdapterClass)",
+    "Broker.enable()",
+    "commitAverageBuy(symbol, cost?)",
+    "commitPartialProfit(symbol, percentToClose)",
+    "commitPartialLoss(symbol, percentToClose)",
+    "commitTrailingStop(symbol, percentShift, currentPrice)",
+    "commitTrailingTake(symbol, percentShift, currentPrice)",
+    "commitBreakeven(symbol)",
+    "commitClosePending(symbol, payload?)",
+    "commitCancelScheduled(symbol, payload?)",
+    "commitActivateScheduled(symbol, payload?)",
+    "getCandles(symbol, interval, limit)",
+    "getNextCandles(symbol, interval, limit)",
+    "getRawCandles(symbol, interval, limit?, sDate?, eDate?)",
+    "getOrderBook(symbol, depth?)",
+    "getAggregatedTrades(symbol, limit?)",
+    "getPendingSignal(symbol)",
+    "getPositionPnlPercent(symbol)",
+    "getPositionEffectivePrice(symbol)",
+    "listenSignalBacktest(callback)",
+    "listenSignalLive(callback)",
+    "listenDoneBacktest(callback)",
+    "listenProgress(callback)",
+    "listenRisk(callback)",
+    "listenError(callback)",
+    "listenPartialProfit(callback)",
+    "listenBreakeven(callback)",
+    "setLogger(logger)",
+    "setConfig(config)",
+    "getConfig()",
+    "waitForReady(isBacktest?)",
+    "checkCandles(params)",
+    "warmCandles(params)",
+    "cacheCandles(params)",
+    "validate(args?)"
+  ]
+}

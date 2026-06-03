@@ -1,72 +1,133 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "Backtest Kit",
+  "theme": "luma",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
-  },
-  "favicon": "/favicon.svg",
-  "navigation": {
-    "pages": [
-      {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
+    "primary": "#1E6FFA",
+    "light": "#EFF4FF",
+    "dark": "#0A2A6E"
   },
   "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
     "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
+      "type": "github",
+      "href": "https://github.com/theonetrade/backtest-kit"
     }
-  },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
-    ]
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "github": "https://github.com/theonetrade/backtest-kit"
     }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "concepts"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "guides/schemas",
+              "guides/backtest",
+              "guides/live-trading",
+              "guides/signal-lifecycle",
+              "guides/risk-management"
+            ]
+          },
+          {
+            "group": "Advanced Features",
+            "pages": [
+              "guides/broker-adapter",
+              "guides/cron-scheduler",
+              "guides/candle-data",
+              "guides/pnl-calculation",
+              "guides/persistence"
+            ]
+          },
+          {
+            "group": "Ecosystem",
+            "pages": [
+              "ecosystem/cli",
+              "ecosystem/sidekick",
+              "ecosystem/ui",
+              "ecosystem/mongo",
+              "ecosystem/signals",
+              "ecosystem/pinets",
+              "ecosystem/graph",
+              "ecosystem/ollama"
+            ]
+          },
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/overview",
+              "examples/docker"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Schema Registration",
+            "pages": [
+              "api/add-strategy-schema",
+              "api/add-exchange-schema",
+              "api/add-frame-schema",
+              "api/add-risk-schema",
+              "api/add-sizing-schema",
+              "api/add-action-schema"
+            ]
+          },
+          {
+            "group": "Engine Facades",
+            "pages": [
+              "api/backtest",
+              "api/live",
+              "api/walker",
+              "api/performance"
+            ]
+          },
+          {
+            "group": "Position Management",
+            "pages": [
+              "api/commit-functions",
+              "api/get-position-functions"
+            ]
+          },
+          {
+            "group": "Market Data",
+            "pages": [
+              "api/get-candles",
+              "api/get-order-book",
+              "api/get-aggregated-trades"
+            ]
+          },
+          {
+            "group": "Event System",
+            "pages": [
+              "api/event-listeners",
+              "api/broker",
+              "api/cron"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "api/set-config",
+              "api/set-logger"
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

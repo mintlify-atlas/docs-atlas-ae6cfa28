@@ -1,0 +1,201 @@
+---
+title: "Cron: Virtual-Time Scheduler for Backtest Kit"
+sidebarTitle: "Cron"
+description: "Register periodic and fire-once jobs that execute in virtual backtest time. Cron uses mutex semantics to coordinate across parallel backtests without double-firing."
+---
+
+`Cron` is a built-in scheduler that fires handlers on candle-interval boundaries in **virtual time** — the same time stream your strategies see during backtesting. Registered jobs are coordinated across all parallel `Backtest.background()` runs: when multiple symbol backtests reach the same interval boundary simultaneously, only **one** handler invocation fires and all parallel waiters share the same in-flight promise. This singleshot coordination prevents double-firing without any external locking mechanism.
+
+Call `Cron.enable()` once at startup to subscribe to the engine's lifecycle subjects. After that, every strategy tick is automatically forwarded to Cron — no manual wiring needed.
+
+---
+
+## Types
+
+### CronCallback
+
+```typescript
+type CronCallback = (
+  symbol: string,
+  when: Date,
+  backtest: boolean
+) => void | Promise<void>
+```
+
+<ParamField path="symbol" type="string">
+  In **global mode**: the symbol of the first parallel backtest to reach this boundary. In **fan-out mode**: the whitelisted symbol whose tick triggered this invocation.
+</ParamField>
+
+<ParamField path="when" type="Date">
+  The aligned virtual time at which the entry fires. Already aligned to the entry's `interval` boundary.
+</ParamField>
+
+<ParamField path="backtest" type="boolean">
+  Execution mode from the originating lifecycle event.
+</ParamField>
+
+### CronEntry
+
+```typescript
+interface CronEntry {
+  name: string;
+  interval?: CandleInterval;
+  symbols?: string[];
+  handler: CronCallback;
+}
+```
+
+### CronHandle
+
+A disposer function returned by `Cron.register`. Calling it removes the entry — equivalent to `Cron.unregister(name)`.
+
+```typescript
+interface CronHandle {
+  (): void;
+}
+```
+
+---
+
+## Cron.register
+
+Register a periodic or fire-once cron job. Re-registering the same `name` replaces the previous entry and bumps an internal generation counter, so late writes from an in-flight old handler are silently ignored.
+
+```typescript
+Cron.register(entry: CronEntry): CronHandle
+```
+
+<ParamField path="entry.name" type="string" required>
+  Unique job name. Used as the deduplication key. Must not contain `:` (reserved as a slot-key segment separator).
+</ParamField>
+
+<ParamField path="entry.interval" type="CandleInterval">
+  Candle interval at whose boundaries the handler fires (e.g., `"1h"`, `"4h"`, `"1d"`). **Omit** for fire-once mode: the handler fires on the very first matching tick and never again until `clear()` or `unregister`.
+</ParamField>
+
+<ParamField path="entry.symbols" type="string[]">
+  Symbol whitelist. **Omit** for global mode (handler fires once per boundary across all parallel backtests). **Provide** for fan-out mode (handler fires once per boundary **per listed symbol**).
+</ParamField>
+
+<ParamField path="entry.handler" type="CronCallback" required>
+  Async function to execute. Errors are caught and logged — a failed fire-once handler is **not** marked as fired and will retry on the next tick.
+</ParamField>
+
+Returns a `CronHandle` disposer.
+
+---
+
+## Cron.enable
+
+Subscribe Cron to the engine lifecycle: `beforeStartSubject`, `idlePingSubject`, `activePingSubject`, `schedulePingSubject`. All four subjects are merged into a single serial `singlerun` queue so concurrent ticks on the same virtual minute cannot race.
+
+```typescript
+Cron.enable(): () => void
+```
+
+Wrapped in `singleshot` — calling it multiple times is a no-op. Returns the same cleanup function on every call. Must be called **before** running any backtest or live session.
+
+---
+
+## Cron.disable
+
+Tear down the subscriptions installed by `enable()`. Does not unregister entries or clear fire-once marks.
+
+```typescript
+Cron.disable(): void
+```
+
+---
+
+## Cron.unregister
+
+Remove a registered job by name. In-flight handler promises are not cancelled — they settle on their own.
+
+```typescript
+Cron.unregister(name: string): void
+```
+
+<ParamField path="name" type="string" required>
+  The `name` passed to `register`.
+</ParamField>
+
+---
+
+## Cron.clear
+
+Reset fire-once marks so that fire-once jobs can fire again.
+
+```typescript
+Cron.clear(symbol?: string): void
+```
+
+<ParamField path="symbol" type="string">
+  When provided, clears only **fan-out** fire-once marks for that symbol. Global fire-once marks are left intact. Omit to clear **all** fire-once marks across all jobs and symbols.
+</ParamField>
+
+<Note>
+`clear()` does not touch `_inFlight` promises. An in-flight handler completing after `clear()` will re-add its mark — use `unregister` + `register` to hard-reset a specific job (bumps the generation counter and invalidates any late writes).
+</Note>
+
+---
+
+## Two Modes: Periodic vs Fire-Once
+
+| `interval` set | Mode | When fires |
+|----------------|------|------------|
+| ✅ | **Periodic** | Once per aligned boundary of that interval |
+| ❌ omitted | **Fire-once** | On the very first matching tick, never again |
+
+## Two Scopes: Global vs Fan-out
+
+| `symbols` set | Scope | Invocation cardinality |
+|---------------|-------|------------------------|
+| ❌ omitted / empty | **Global** | Once per boundary total (first symbol wins the slot) |
+| ✅ `["BTC", "ETH"]` | **Fan-out** | Once per boundary **per whitelisted symbol** |
+
+---
+
+## Full Example
+
+```typescript
+import { Cron, Backtest } from 'backtest-kit';
+
+// Global hourly job — runs once per virtual hour across all parallel backtests
+Cron.register({
+  name: 'tg-signal-parser',
+  interval: '1h',
+  handler: async (symbol, when, backtest) => {
+    await parseTelegramSignalsToMongo(when);
+  },
+});
+
+// Per-symbol fan-out — runs once per hour for each listed symbol
+Cron.register({
+  name: 'fetch-funding',
+  interval: '8h',
+  symbols: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'],
+  handler: async (symbol, when, backtest) => {
+    await fetchFundingRate(symbol, when);
+  },
+});
+
+// Fire-once warm-up — runs exactly once globally at the first tick
+const disposeWarmup = Cron.register({
+  name: 'warm-cache',
+  handler: async (symbol, when, backtest) => {
+    await warmupCache();
+    console.log('Cache warmed up at', when.toISOString());
+  },
+});
+
+// Wire Cron to the engine once at startup
+Cron.enable();
+
+for (const symbol of ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'TRXUSDT']) {
+  Backtest.background(symbol, { strategyName, exchangeName, frameName });
+}
+
+// On shutdown:
+// Cron.disable();
+// disposeWarmup();
+```

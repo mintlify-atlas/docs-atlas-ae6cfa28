@@ -1,0 +1,67 @@
+---
+title: "Backtest Kit: TypeScript Framework for Trading Strategies"
+sidebarTitle: "Introduction"
+description: "Backtest Kit is a TypeScript framework for backtesting and live trading. Write your strategy once, run it in both modes with crash-safe persistence and AI optimization."
+---
+
+Backtest Kit is a production-ready TypeScript framework for building algorithmic trading systems that work identically in backtesting and live execution. Instead of maintaining separate codebases for research and production, you register your exchange adapter, risk rules, and signal logic once — then replay them against historical candle data or deploy them against a real exchange without changing a single line of strategy code.
+
+## Why Choose Backtest Kit
+
+<CardGroup cols={2}>
+  <Card title="One Codebase, Two Modes" icon="code-branch">
+    The same `getSignal` function runs unchanged in both backtest and live mode. The engine handles time context, candle alignment, and VWAP pricing automatically using `AsyncLocalStorage`.
+  </Card>
+  <Card title="Crash-Safe Persistence" icon="shield-check">
+    Atomic file writes recover signal state after process crashes. Live bots restart and resume monitoring open positions without duplicates or missed exits.
+  </Card>
+  <Card title="Built-in Validation" icon="circle-check">
+    Every signal is validated for TP/SL logic, minimum price distance, and risk/reward ratios before it can open a position. Invalid signals are skipped silently.
+  </Card>
+  <Card title="Streaming Architecture" icon="wave-square">
+    Both `Backtest.run()` and `Live.run()` return async generators. Results stream one at a time — no array accumulation, no memory pressure on long backtests.
+  </Card>
+  <Card title="AI Integration" icon="robot">
+    The `getSignal` function is async and can call any LLM (Ollama, OpenAI, Claude, DeepSeek) for signal generation. Multi-timeframe candle data is available without look-ahead bias.
+  </Card>
+  <Card title="Rich Reports & Metrics" icon="chart-bar">
+    Automatic Markdown reports include PNL, Sharpe Ratio, Sortino Ratio, Calmar Ratio, win rate, max drawdown, and annualized expected returns.
+  </Card>
+  <Card title="Custom Risk Rules" icon="lock">
+    Define portfolio-level guards — maximum open positions, minimum R/R ratios, time-window restrictions — as plain TypeScript functions in `addRiskSchema`.
+  </Card>
+  <Card title="Transactional Broker" icon="arrows-rotate">
+    The `Broker` adapter intercepts every exchange mutation before internal state changes. If the exchange rejects an order, the position state rolls back atomically.
+  </Card>
+</CardGroup>
+
+## Supported Order Types
+
+Backtest Kit tracks PNL, Peak Profit, and Max Drawdown for each of the following entry and exit patterns:
+
+- **Market / Limit entries** — open immediately at VWAP or wait for price to reach a specified level
+- **TP / SL / OCO exits** — standard take-profit and stop-loss with one-cancels-other semantics
+- **Grid with auto-cancel** — grid entries that cancel themselves when the signal closes
+- **Partial profit / partial loss** — close a percentage of the position at a profit or loss level
+- **Trailing stop-loss** — shift the SL distance toward the entry as price moves in your favour
+- **Breakeven protection** — move SL to entry price once transaction costs are covered
+- **Stop limit entries** — place a limit order that only activates after a trigger price is reached
+- **Dollar-cost averaging (DCA)** — add averaging entries at lower prices; each entry is formatted as a fixed unit of cost (default `$100`)
+- **Time attack / Infinite hold** — expire a signal after `minuteEstimatedTime` minutes or set `Infinity` for no timeout
+
+## Get Started
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install Backtest Kit, register all four schemas, and run your first backtest in under five minutes.
+  </Card>
+  <Card title="Core Concepts" icon="book-open" href="/concepts">
+    Understand the time execution engine, schema registry pattern, signal lifecycle, and VWAP pricing.
+  </Card>
+  <Card title="Schema Reference" icon="list" href="/guides/schemas">
+    Full reference for `addExchangeSchema`, `addFrameSchema`, `addRiskSchema`, and `addStrategySchema`.
+  </Card>
+  <Card title="Live Trading" icon="bolt" href="/guides/live-trading">
+    Switch from backtesting to live execution with `Live.background()` — same code, different class.
+  </Card>
+</CardGroup>

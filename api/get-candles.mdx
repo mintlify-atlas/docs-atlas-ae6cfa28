@@ -1,0 +1,185 @@
+---
+title: "getCandles, getNextCandles, getRawCandles: Fetch OHLCV Data"
+sidebarTitle: "getCandles"
+description: "Fetch historical OHLCV candles with automatic timestamp alignment, look-ahead bias protection, and persistent caching. Context-aware in both backtest and live modes."
+---
+
+The candle-fetching functions are the primary data source for strategies. They use `AsyncLocalStorage` to read the current execution context (symbol, timestamp, backtest flag) and align all requests to the correct interval boundary automatically, making it impossible to accidentally introduce look-ahead bias. Results are backed by a persistent file-based cache (`PersistCandleAdapter`) — a cache hit means all expected timestamps were found; a miss triggers a fresh fetch from the registered exchange adapter.
+
+## ICandleData
+
+All candle functions return arrays of `ICandleData`:
+
+```typescript
+interface ICandleData {
+  timestamp: number; // Unix ms — candle openTime (inclusive)
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+```
+
+<Note>
+`timestamp` is always the **openTime** of the candle, not the close time. A candle at `00:00` for a 15-minute interval covers the period `[00:00, 00:15)`.
+</Note>
+
+---
+
+## getCandles
+
+Fetch historical candles **backwards** from the current execution context timestamp.
+
+```typescript
+getCandles(symbol: string, interval: CandleInterval, limit: number): Promise<ICandleData[]>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol (e.g., `"BTCUSDT"`).
+</ParamField>
+
+<ParamField path="interval" type="CandleInterval" required>
+  Candle time interval. One of: `"1m" | "3m" | "5m" | "15m" | "30m" | "1h" | "2h" | "4h" | "6h" | "8h" | "12h" | "1d"`.
+</ParamField>
+
+<ParamField path="limit" type="number" required>
+  Number of candles to return.
+</ParamField>
+
+**Alignment semantics:**
+- `alignedWhen = Math.floor(when / stepMs) * stepMs` — rounded down to interval boundary.
+- `since = alignedWhen - limit * stepMs` (inclusive start).
+- `alignedWhen` is **exclusive** — the candle opening at that moment is still pending/incomplete and is never included.
+- Returns exactly `limit` fully-closed candles.
+
+Works identically in backtest (uses virtual `when` from the frame iterator) and live (uses `Date.now()` aligned to the minute).
+
+---
+
+## getNextCandles
+
+Fetch candles **forward** from the current execution context timestamp. **Backtest only.**
+
+```typescript
+getNextCandles(symbol: string, interval: CandleInterval, limit: number): Promise<ICandleData[]>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+<ParamField path="interval" type="CandleInterval" required>
+  Candle time interval.
+</ParamField>
+
+<ParamField path="limit" type="number" required>
+  Number of future candles to return.
+</ParamField>
+
+<Warning>
+`getNextCandles` throws an error in live mode to prevent look-ahead bias. It is only valid during backtest execution, where historical data guarantees the "future" candles are truly in the past.
+</Warning>
+
+`alignedWhen` is **inclusive** for `getNextCandles` — the first candle starts at the aligned timestamp. Range: `[alignedWhen, alignedWhen + limit * stepMs)`.
+
+---
+
+## getRawCandles
+
+Fetch candles with flexible date range and limit combinations.
+
+```typescript
+getRawCandles(
+  symbol: string,
+  interval: CandleInterval,
+  limit?: number,
+  sDate?: number,
+  eDate?: number
+): Promise<ICandleData[]>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+<ParamField path="interval" type="CandleInterval" required>
+  Candle time interval.
+</ParamField>
+
+<ParamField path="limit" type="number">
+  Optional number of candles to fetch.
+</ParamField>
+
+<ParamField path="sDate" type="number">
+  Optional start date in milliseconds (inclusive after alignment).
+</ParamField>
+
+<ParamField path="eDate" type="number">
+  Optional end date in milliseconds (exclusive — the candle opening at `eDate` is not included).
+</ParamField>
+
+**Valid parameter combinations:**
+
+| `limit` | `sDate` | `eDate` | Behaviour |
+|---------|---------|---------|-----------|
+| ✅ | — | — | `limit` candles backward from context `when` |
+| ✅ | ✅ | — | `limit` candles forward from `align(sDate)` |
+| ✅ | — | ✅ | `limit` candles ending before `align(eDate)` |
+| — | ✅ | ✅ | All candles in `[align(sDate), align(eDate))` |
+| ✅ | ✅ | ✅ | `limit` candles starting at `align(sDate)` |
+
+All combinations enforce look-ahead bias protection: `eDate` or the calculated end timestamp must not exceed the current execution `when`.
+
+---
+
+## getAveragePrice
+
+Calculate the VWAP (Volume Weighted Average Price) from the last `CC_AVG_PRICE_CANDLES_COUNT` 1-minute candles (default: 5 candles).
+
+```typescript
+getAveragePrice(symbol: string): Promise<number>
+```
+
+<ParamField path="symbol" type="string" required>
+  Trading pair symbol.
+</ParamField>
+
+Formula: `VWAP = Σ(typicalPrice × volume) / Σ(volume)` where `typicalPrice = (high + low + close) / 3`. Falls back to a simple average of close prices if volume is zero.
+
+---
+
+## Persistent Cache Behavior
+
+The cache uses `PersistCandleAdapter` with a file-based backend by default. On every `getCandles` or `getNextCandles` call:
+
+1. **Cache key** is computed as the aligned `since` timestamp.
+2. **Cache hit** — all expected timestamps (`since + i * stepMs` for `i = 0..limit-1`) are present → returns cached candles immediately.
+3. **Cache miss** — any timestamp is absent → calls the exchange adapter's `getCandles` implementation, validates the result (first candle must match `since`), then writes to cache.
+
+Incomplete candles (where `closeTime > now`) are never written to cache. Switch the adapter with `PersistCandleAdapter.useDummy()` (disable caching) or `PersistCandleAdapter.usePersistCandleAdapter(CustomCtor)` (custom backend).
+
+---
+
+## Multi-Timeframe Example
+
+```typescript
+import { addStrategySchema, getCandles, getAveragePrice } from 'backtest-kit';
+
+addStrategySchema({
+  strategyName: 'multi-tf-strategy',
+  interval: '5m',
+  getSignal: async (symbol) => {
+    const [candles1h, candles15m, candles5m] = await Promise.all([
+      getCandles(symbol, '1h', 24),   // last 24 hours
+      getCandles(symbol, '15m', 48),  // last 12 hours
+      getCandles(symbol, '5m', 60),   // last 5 hours
+    ]);
+
+    const vwap = await getAveragePrice(symbol);
+
+    // ... indicator logic
+    return null;
+  },
+});
+```
